@@ -17,7 +17,7 @@ import {
 import type { MemorialSnapshot } from "@/lib/types";
 import { getAssetStorage } from "@/lib/storage/local-storage";
 import { buildFallbackOgSvg, renderMemorialHtml, memorialCss } from "@/lib/memorial/render";
-import { absoluteUrl, slugSuffix } from "@/lib/utils";
+import { absoluteUrl, serializeDateOnly, slugSuffix } from "@/lib/utils";
 import { publishToGitHubPages, unpublishFromGitHubPages } from "@/lib/publication/github-pages";
 import { getEnv } from "@/lib/config";
 import type { PublicationTargetStatus } from "@/lib/constants";
@@ -92,11 +92,12 @@ export async function createPublicationFromSubmission(submissionId: string, admi
         slug,
         templateId: submission.templateId as MemorialSnapshot["templateId"],
         colorPaletteId: submission.colorPaletteId as MemorialSnapshot["colorPaletteId"],
+        motifStyleId: submission.motifStyleId as MemorialSnapshot["motifStyleId"],
         childName: submission.childName,
         displayName: submission.displayName,
         shortRemembrance: submission.shortRemembrance,
-        birthDate: submission.birthDate?.toISOString(),
-        deathDate: submission.deathDate?.toISOString(),
+        birthDate: serializeDateOnly(submission.birthDate),
+        deathDate: serializeDateOnly(submission.deathDate),
         obituaryBody: submission.obituaryBody,
         qrImageUrl: "./assets/qr.png"
       })), { density: 144 }).png().toBuffer();
@@ -115,11 +116,12 @@ export async function createPublicationFromSubmission(submissionId: string, admi
     slug,
     templateId: submission.templateId as MemorialSnapshot["templateId"],
     colorPaletteId: submission.colorPaletteId as MemorialSnapshot["colorPaletteId"],
+    motifStyleId: submission.motifStyleId as MemorialSnapshot["motifStyleId"],
     childName: submission.childName,
     displayName: submission.displayName,
     shortRemembrance: submission.shortRemembrance,
-    birthDate: submission.birthDate?.toISOString(),
-    deathDate: submission.deathDate?.toISOString(),
+    birthDate: serializeDateOnly(submission.birthDate),
+    deathDate: serializeDateOnly(submission.deathDate),
     obituaryBody: submission.obituaryBody,
     familyMessage: submission.familyMessage,
     favoriteThings: submission.favoriteThings,
@@ -145,7 +147,7 @@ export async function createPublicationFromSubmission(submissionId: string, admi
     slug,
     targetSegment: "memorials",
     html: primaryHtml,
-    css: memorialCss(snapshotBase.templateId, snapshotBase.colorPaletteId),
+    css: memorialCss(snapshotBase.templateId, snapshotBase.colorPaletteId, snapshotBase.motifStyleId),
     assets: [
       ...(heroBytes ? [{ relativePath: "hero.webp", bytes: heroBytes }] : []),
       { relativePath: "qr.png", bytes: qrBytes },
@@ -163,7 +165,7 @@ export async function createPublicationFromSubmission(submissionId: string, admi
       primaryImageUrl: heroBytes ? "./assets/hero.webp" : null,
       qrImageUrl: "./assets/qr.png"
     }),
-    css: memorialCss(snapshotBase.templateId, snapshotBase.colorPaletteId),
+    css: memorialCss(snapshotBase.templateId, snapshotBase.colorPaletteId, snapshotBase.motifStyleId),
     assets: [
       ...(heroBytes ? [{ relativePath: "hero.webp", bytes: heroBytes }] : []),
       { relativePath: "qr.png", bytes: qrBytes },
@@ -186,7 +188,7 @@ export async function createPublicationFromSubmission(submissionId: string, admi
       exportUrl: undefined,
       candleCount: undefined
     }),
-    css: memorialCss(snapshotBase.templateId, snapshotBase.colorPaletteId),
+    css: memorialCss(snapshotBase.templateId, snapshotBase.colorPaletteId, snapshotBase.motifStyleId),
     assets: [
       ...(heroBytes ? [{ relativePath: "hero.webp", bytes: heroBytes }] : []),
       { relativePath: "qr.png", bytes: qrBytes },

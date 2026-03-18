@@ -13,7 +13,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { COLOR_PALETTE_OPTIONS, TEMPLATE_OPTIONS, WRITING_PROMPTS } from "@/lib/constants";
+import type { ColorPaletteId, MotifOptionId } from "@/lib/constants";
+import { TEMPLATE_OPTIONS, WRITING_PROMPTS } from "@/lib/constants";
 import type { CropMetadata, MemorialSnapshot } from "@/lib/types";
 import { submissionSchema } from "@/lib/validation/submission";
 
@@ -38,7 +39,8 @@ type FormValues = {
   submitterEmail: string;
   submitterPhone: string;
   templateId: (typeof TEMPLATE_OPTIONS)[number]["id"];
-  colorPaletteId: (typeof COLOR_PALETTE_OPTIONS)[number]["id"];
+  colorPaletteId: ColorPaletteId;
+  motifStyleId: MotifOptionId;
 };
 
 const DEFAULT_CROP: CropMetadata = {
@@ -87,7 +89,8 @@ export function SubmissionForm() {
       submitterEmail: "",
       submitterPhone: "",
       templateId: TEMPLATE_OPTIONS[0].id,
-      colorPaletteId: COLOR_PALETTE_OPTIONS[0].id
+      colorPaletteId: "template-default",
+      motifStyleId: "template-default"
     }
   });
 
@@ -96,16 +99,16 @@ export function SubmissionForm() {
     publicationId: "preview",
     slug: "preview",
     templateId: liveValues.templateId || TEMPLATE_OPTIONS[0].id,
-    colorPaletteId: liveValues.colorPaletteId || COLOR_PALETTE_OPTIONS[0].id,
+    colorPaletteId: liveValues.colorPaletteId || "template-default",
+    motifStyleId: liveValues.motifStyleId || "template-default",
     childName: liveValues.childName || "Child's Full Name",
     displayName: liveValues.displayName || null,
-    shortRemembrance:
-      liveValues.shortRemembrance || "A gentle remembrance line will appear here if the family adds one.",
+    shortRemembrance: liveValues.shortRemembrance || "Forever loved, forever held in tender hearts.",
     birthDate: liveValues.birthDate || "2018-01-01",
     deathDate: liveValues.deathDate || "2024-01-01",
     obituaryBody:
       liveValues.obituaryBody ||
-      "The live preview updates as the family writes. This larger canvas is meant to feel closer to the finished published memorial while the family is still building it.",
+      "This page is a place to gather the story, the love, and the details that matter most. Families can shape it gently, then submit it when it feels ready to honor the child they miss.",
     familyMessage: liveValues.familyMessage || null,
     favoriteThings: liveValues.favoriteThings || null,
     serviceDetails: liveValues.serviceDetails || null,
@@ -209,22 +212,52 @@ export function SubmissionForm() {
 
   return (
     <>
-      <div className="grid gap-5 xl:grid-cols-[360px_minmax(0,1fr)] 2xl:grid-cols-[380px_minmax(0,1fr)]">
-        <aside className="rounded-[30px] border border-line bg-white/88 shadow-card backdrop-blur xl:h-[calc(100vh-3rem)] xl:overflow-y-auto">
-          <div className="space-y-6 p-5 sm:p-6">
-            <form className="space-y-5" onSubmit={form.handleSubmit((values) => startSubmit(() => void onSubmit(values)))}>
+      <div className="grid gap-4 xl:grid-cols-[320px_minmax(0,1fr)] 2xl:grid-cols-[340px_minmax(0,1fr)]">
+        <aside className="rounded-[28px] border border-brandBlue/10 bg-[var(--glass-bg)] shadow-card backdrop-blur xl:sticky xl:top-3 xl:max-h-[calc(100vh-1.5rem)] xl:overflow-y-auto">
+          <div className="space-y-4 p-4 sm:p-5">
+            <form className="space-y-4" onSubmit={form.handleSubmit((values) => startSubmit(() => void onSubmit(values)))}>
+              <SidebarSection title="Design">
+                <div className="grid gap-2">
+                  {TEMPLATE_OPTIONS.map((template) => {
+                    const selected = liveValues.templateId === template.id;
+
+                    return (
+                      <button
+                        key={template.id}
+                        className={`rounded-[16px] border px-3 py-2 text-left transition ${
+                          selected
+                            ? "border-brandBlue bg-brandBlue text-white shadow-[0_10px_24px_rgba(30,58,95,0.18)]"
+                            : "border-brandBlue/12 bg-surface-soft text-brandBlue hover:border-brandBlue/25 hover:bg-brandBlue/5"
+                        }`}
+                        title={template.summary}
+                        type="button"
+                        onClick={() =>
+                          form.setValue("templateId", template.id, {
+                            shouldDirty: true,
+                            shouldValidate: true
+                          })
+                        }
+                      >
+                        <span className="block text-sm font-semibold leading-5">{template.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+              </SidebarSection>
+
               <SidebarSection title="Photo">
                 <Label htmlFor="hero-upload">Primary portrait</Label>
                 <label
-                  className="mt-2 flex cursor-pointer flex-col items-center justify-center rounded-[24px] border border-dashed border-line bg-stone-50 px-5 py-7 text-center transition hover:bg-stone-100"
+                  className="mt-2 flex cursor-pointer flex-col items-center justify-center rounded-[20px] border border-dashed border-brandBlue/20 bg-surface-soft px-4 py-6 text-center transition hover:border-brandBlue/35 hover:bg-brandBlue/5"
                   htmlFor="hero-upload"
                 >
-                  <UploadCloud className="h-7 w-7 text-stone-500" />
-                  <p className="mt-3 text-sm font-semibold text-stone-700">
+                  <UploadCloud className="h-7 w-7 text-brandBlue/70" />
+                  <p className="mt-3 text-sm font-semibold text-brandBlue">
                     {previewUrl ? "Replace memorial photo" : "Upload a memorial photo"}
                   </p>
-                  <p className="mt-1 text-xs leading-5 text-stone-500">
-                    JPG, PNG, or WebP. Optional. Framing happens in a separate crop window.
+                  <p className="mt-1 text-xs leading-5 text-warmGray">
+                    JPG, PNG, or WebP. Optional.
                   </p>
                 </label>
                 <input
@@ -241,7 +274,7 @@ export function SubmissionForm() {
                 />
 
                 {previewUrl ? (
-                  <div className="mt-4 rounded-[22px] border border-line bg-stone-50 p-3">
+                  <div className="mt-4 rounded-[22px] border border-brandBlue/12 bg-surface-soft p-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img alt="Selected memorial portrait" className="h-48 w-full rounded-[18px] object-cover" src={previewUrl} />
                     <div className="mt-3 flex gap-2">
@@ -251,12 +284,12 @@ export function SubmissionForm() {
                     </div>
                   </div>
                 ) : (
-                  <p className="mt-3 text-xs leading-5 text-stone-500">
-                    Every template now works with or without a photo. If you skip the image, the memorial will lean on typography and decorative motif graphics instead.
+                  <p className="mt-3 text-xs leading-5 text-warmGray">
+                    Every template works with or without a photo.
                   </p>
                 )}
 
-                {isUploading ? <p className="mt-3 text-sm text-stone-500">Uploading image…</p> : null}
+                {isUploading ? <p className="mt-3 text-sm text-warmGray">Uploading image…</p> : null}
                 {uploadError ? (
                   <div className="mt-3 flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -265,37 +298,7 @@ export function SubmissionForm() {
                 ) : null}
               </SidebarSection>
 
-              <SidebarSection title="Template">
-                <div className="grid gap-2">
-                  {TEMPLATE_OPTIONS.map((template) => {
-                    const selected = liveValues.templateId === template.id;
-
-                    return (
-                      <button
-                        key={template.id}
-                        className={`rounded-[18px] border px-4 py-2.5 text-left transition ${
-                          selected
-                            ? "border-stone-800 bg-stone-900 text-white shadow-md"
-                            : "border-line bg-stone-50 text-stone-700 hover:bg-stone-100"
-                        }`}
-                        title={template.summary}
-                        type="button"
-                        onClick={() =>
-                          form.setValue("templateId", template.id, {
-                            shouldDirty: true,
-                            shouldValidate: true
-                          })
-                        }
-                      >
-                        <span className="block font-display text-lg leading-6">{template.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-              </SidebarSection>
-
-              <SidebarSection title="Details">
+              <SidebarSection title="Memorial">
                 <div className="grid gap-4">
                   <Field error={form.formState.errors.childName?.message} label="Child's full name">
                     <Input {...form.register("childName")} placeholder="Full name" />
@@ -314,46 +317,43 @@ export function SubmissionForm() {
                   <Field error={form.formState.errors.shortRemembrance?.message} label="One-line remembrance">
                     <Input {...form.register("shortRemembrance")} placeholder="Optional remembrance line" />
                   </Field>
+                  <Field error={form.formState.errors.obituaryBody?.message} label="Obituary">
+                    <Textarea
+                      {...form.register("obituaryBody")}
+                      className="min-h-36"
+                      placeholder="Share their story, what made them special, and what you want loved ones to remember."
+                    />
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {WRITING_PROMPTS.map((prompt) => (
+                        <button
+                          key={prompt}
+                          className="rounded-full border border-brandBlue/12 bg-surface-soft px-3 py-1.5 text-xs font-medium text-brandBlue transition hover:border-brandBlue/25 hover:bg-brandBlue/5"
+                          type="button"
+                          onClick={() => insertPrompt(prompt)}
+                        >
+                          {prompt}
+                        </button>
+                      ))}
+                    </div>
+                  </Field>
+                  <Field error={form.formState.errors.favoriteThings?.message} label="Favorite things">
+                    <Textarea
+                      {...form.register("favoriteThings")}
+                      className="min-h-20"
+                      placeholder="Favorite toys, songs, routines, places, or little details."
+                    />
+                  </Field>
+                  <Field error={form.formState.errors.familyMessage?.message} label="Family and loved ones">
+                    <Textarea
+                      {...form.register("familyMessage")}
+                      className="min-h-20"
+                      placeholder="Family message, loved ones, or names the family wants included."
+                    />
+                  </Field>
                 </div>
               </SidebarSection>
 
-              <SidebarSection title="Story">
-                <Field error={form.formState.errors.obituaryBody?.message} label="Obituary">
-                  <Textarea
-                    {...form.register("obituaryBody")}
-                    className="min-h-44"
-                    placeholder="Share their story, what made them special, and what you want loved ones to remember."
-                  />
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {WRITING_PROMPTS.map((prompt) => (
-                      <button
-                        key={prompt}
-                        className="rounded-full border border-line bg-stone-50 px-3 py-1.5 text-xs font-medium text-stone-600 transition hover:bg-stone-100"
-                        type="button"
-                        onClick={() => insertPrompt(prompt)}
-                      >
-                        {prompt}
-                      </button>
-                    ))}
-                  </div>
-                </Field>
-                <Field error={form.formState.errors.favoriteThings?.message} label="Favorite things">
-                  <Textarea
-                    {...form.register("favoriteThings")}
-                    className="min-h-24"
-                    placeholder="Favorite toys, songs, routines, places, or little details."
-                  />
-                </Field>
-                <Field error={form.formState.errors.familyMessage?.message} label="Family and loved ones">
-                  <Textarea
-                    {...form.register("familyMessage")}
-                    className="min-h-24"
-                    placeholder="Family message, loved ones, or names the family wants included."
-                  />
-                </Field>
-              </SidebarSection>
-
-              <SidebarSection title="Services">
+              <SidebarSection title="Gathering">
                 <Field error={form.formState.errors.serviceDetails?.message} label="Service introduction">
                   <Textarea
                     {...form.register("serviceDetails")}
@@ -362,16 +362,16 @@ export function SubmissionForm() {
                   />
                 </Field>
                 <div className="grid gap-4">
-                  <div className="rounded-[22px] border border-line bg-stone-50 p-4">
-                    <p className="mb-3 text-sm font-semibold text-stone-700">Service or gathering one</p>
+                  <div className="rounded-[20px] border border-brandBlue/12 bg-surface-soft p-4">
+                    <p className="mb-3 text-sm font-semibold text-brandBlue">Gathering one</p>
                     <div className="grid gap-3">
                       <Input {...form.register("serviceOneTitle")} placeholder="Memorial service" />
                       <Input {...form.register("serviceOneDate")} placeholder="Saturday, April 12 at 11:00 AM" />
                       <Input {...form.register("serviceOneLocation")} placeholder="Chapel, church, funeral home, or hall" />
                     </div>
                   </div>
-                  <div className="rounded-[22px] border border-line bg-stone-50 p-4">
-                    <p className="mb-3 text-sm font-semibold text-stone-700">Service or gathering two</p>
+                  <div className="rounded-[20px] border border-brandBlue/12 bg-surface-soft p-4">
+                    <p className="mb-3 text-sm font-semibold text-brandBlue">Gathering two</p>
                     <div className="grid gap-3">
                       <Input {...form.register("serviceTwoTitle")} placeholder="Reception, release, or visitation" />
                       <Input {...form.register("serviceTwoDate")} placeholder="Immediately following the service" />
@@ -386,7 +386,7 @@ export function SubmissionForm() {
                   <Field error={form.formState.errors.charityInstructions?.message} label="Ways to honor">
                     <Textarea
                       {...form.register("charityInstructions")}
-                      className="min-h-24"
+                      className="min-h-20"
                       placeholder="Flowers, donations, remembrance gifts, or other requests."
                     />
                   </Field>
@@ -414,35 +414,35 @@ export function SubmissionForm() {
                 </div>
               ) : null}
 
-              <div className="rounded-[24px] border border-line bg-stone-50 p-4">
+              <div className="rounded-[24px] border border-brandBlue/12 bg-surface-soft p-4">
                 <Button className="w-full" disabled={isSubmitting || isUploading} type="submit">
                   {isSubmitting ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : null}
                   Submit for review
                 </Button>
-                <p className="mt-3 text-sm leading-6 text-stone-500">
-                  Final submission sends the obituary into the private moderation queue for approval before it goes live. A photo is welcome, but not required.
+                <p className="mt-3 text-sm leading-6 text-warmGray">
+                  Final submission sends the obituary into the private moderation queue for approval before it goes live.
                 </p>
               </div>
             </form>
           </div>
         </aside>
 
-        <section className="rounded-[34px] border border-line bg-[#ebe2d5]/40 p-3 shadow-card xl:h-[calc(100vh-3rem)] xl:overflow-hidden">
-          <div className="flex h-full flex-col rounded-[28px] border border-line bg-white/40">
-            <div className="flex items-center justify-between border-b border-line px-5 py-4">
+        <section className="rounded-[34px] border border-brandBlue/10 bg-[linear-gradient(180deg,rgba(30,58,95,0.05)_0%,rgba(201,169,97,0.08)_100%)] p-3 shadow-card xl:min-h-[calc(100vh-1.5rem)] xl:overflow-hidden">
+          <div className="flex h-full flex-col rounded-[28px] border border-brandBlue/10 bg-white/65">
+            <div className="flex items-center justify-between border-b border-brandBlue/10 px-5 py-4">
               <div>
-                <p className="text-xs uppercase tracking-[0.3em] text-stone-500">Live preview</p>
-                <h2 className="mt-1 font-display text-3xl text-stone-800">Published memorial view</h2>
+                <p className="text-xs uppercase tracking-[0.3em] text-warmGray">Live preview</p>
+                <h2 className="mt-1 font-display text-3xl text-brandBlue">Memorial preview</h2>
               </div>
-              <span className="inline-flex items-center rounded-full border border-line bg-white/80 px-4 py-2 text-sm font-medium text-stone-700">
+              <span className="inline-flex items-center rounded-full border border-brandBlue/12 bg-white/90 px-4 py-2 text-sm font-medium text-brandBlue">
                 <Eye className="mr-2 h-4 w-4" />
                 Live
               </span>
             </div>
 
             <div className="flex-1 overflow-auto px-2 py-2 sm:px-3">
-              <div className="flex min-h-full items-start justify-center rounded-[24px] bg-stone-100/55 p-3 sm:p-4 lg:p-6">
-                <div className="origin-top scale-[0.64] sm:scale-[0.72] lg:scale-[0.84] 2xl:scale-[0.94]">
+              <div className="flex min-h-full items-start justify-center rounded-[24px] bg-[linear-gradient(180deg,rgba(30,58,95,0.04)_0%,rgba(255,255,255,0.9)_100%)] p-3 sm:p-4 lg:p-6">
+                <div className="origin-top scale-[0.68] sm:scale-[0.76] lg:scale-[0.9] 2xl:scale-[0.98]">
                   <div className="-mb-32 -ml-28 -mr-28 -mt-28 sm:-mb-24 sm:-ml-24 sm:-mr-24 sm:-mt-24 lg:-mb-12 lg:-ml-12 lg:-mr-12 lg:-mt-12">
                     <MemorialTemplate
                       snapshot={livePreview}
@@ -457,16 +457,16 @@ export function SubmissionForm() {
       </div>
 
       {isCropperOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/70 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-5xl rounded-[32px] border border-line bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-line px-6 py-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brandBlue/55 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-5xl rounded-[32px] border border-brandBlue/10 bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-brandBlue/10 px-6 py-4">
               <div>
-                <p className="text-xs uppercase tracking-[0.3em] text-stone-500">Crop photo</p>
-                <h2 className="mt-1 font-display text-3xl text-stone-800">Frame the memorial portrait</h2>
+                <p className="text-xs uppercase tracking-[0.3em] text-warmGray">Crop photo</p>
+                <h2 className="mt-1 font-display text-3xl text-brandBlue">Frame the memorial portrait</h2>
               </div>
               <button
                 aria-label="Close crop dialog"
-                className="rounded-full border border-line p-2 text-stone-600 transition hover:bg-stone-100"
+                className="rounded-full border border-brandBlue/12 p-2 text-brandBlue transition hover:bg-brandBlue/5"
                 type="button"
                 onClick={() => setIsCropperOpen(false)}
               >
@@ -474,7 +474,7 @@ export function SubmissionForm() {
               </button>
             </div>
             <div className="space-y-4 p-6">
-              <p className="max-w-2xl text-sm leading-6 text-stone-500">
+              <p className="max-w-2xl text-sm leading-6 text-warmGray">
                 Center the child in the frame. This crop is used for the memorial page and the generated share image.
               </p>
               {previewUrl ? (
@@ -495,12 +495,12 @@ export function SubmissionForm() {
                   zoom={syncCropSelection}
                 />
               ) : (
-                <div className="flex h-[520px] items-center justify-center rounded-[24px] border border-dashed border-line bg-stone-50 text-sm text-stone-500">
+                <div className="flex h-[520px] items-center justify-center rounded-[24px] border border-dashed border-brandBlue/15 bg-surface-soft text-sm text-warmGray">
                   Upload a photo to start framing it.
                 </div>
               )}
             </div>
-            <div className="flex justify-end gap-3 border-t border-line px-6 py-4">
+            <div className="flex justify-end gap-3 border-t border-brandBlue/10 px-6 py-4">
               <Button type="button" variant="secondary" onClick={() => setIsCropperOpen(false)}>
                 Cancel
               </Button>
@@ -529,8 +529,8 @@ function SidebarSection({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-[26px] border border-line bg-white/82 p-4">
-      <p className="mb-4 text-xs font-semibold uppercase tracking-[0.25em] text-stone-500">{title}</p>
+    <section className="rounded-[22px] border border-brandBlue/10 bg-white/90 p-4">
+      <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.25em] text-warmGray">{title}</p>
       <div className="space-y-4">{children}</div>
     </section>
   );

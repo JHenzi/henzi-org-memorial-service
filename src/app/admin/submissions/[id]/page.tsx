@@ -8,6 +8,7 @@ import { requireAdminSession } from "@/lib/auth";
 import { db } from "@/db";
 import { publicationExports, publicationTargets, publications, submissions } from "@/db/schema";
 import type { MemorialSnapshot } from "@/lib/types";
+import { serializeDateOnly } from "@/lib/utils";
 
 export default async function AdminSubmissionDetailPage({
   params
@@ -49,11 +50,12 @@ export default async function AdminSubmissionDetailPage({
     slug: publication?.slug || "preview",
     templateId: submission.templateId as MemorialSnapshot["templateId"],
     colorPaletteId: submission.colorPaletteId as MemorialSnapshot["colorPaletteId"],
+    motifStyleId: submission.motifStyleId as MemorialSnapshot["motifStyleId"],
     childName: submission.childName,
     displayName: submission.displayName,
     shortRemembrance: submission.shortRemembrance,
-    birthDate: submission.birthDate.toISOString(),
-    deathDate: submission.deathDate.toISOString(),
+    birthDate: serializeDateOnly(submission.birthDate),
+    deathDate: serializeDateOnly(submission.deathDate),
     obituaryBody: submission.obituaryBody,
     familyMessage: submission.familyMessage,
     favoriteThings: submission.favoriteThings,
@@ -86,7 +88,7 @@ export default async function AdminSubmissionDetailPage({
     >
       <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
         <section className="space-y-6">
-          <div className="rounded-[28px] border border-line bg-white/80 p-5 shadow-card">
+          <div className="rounded-[28px] border border-brandBlue/10 bg-[var(--glass-bg)] p-5 shadow-card">
             <div className="grid gap-5 sm:grid-cols-2">
               <Info label="Status" value={submission.moderationStatus} />
               <Info label="Template" value={submission.templateId} />
@@ -97,7 +99,7 @@ export default async function AdminSubmissionDetailPage({
             </div>
           </div>
 
-          <div className="rounded-[28px] border border-line bg-white/80 p-4 shadow-card">
+          <div className="rounded-[28px] border border-brandBlue/10 bg-[var(--glass-bg)] p-4 shadow-card">
             <MemorialTemplate snapshot={snapshot} />
           </div>
         </section>
@@ -105,18 +107,18 @@ export default async function AdminSubmissionDetailPage({
         <aside className="space-y-6">
           <ModerationActions submissionId={submission.id} isPublished={submission.isPublished} />
 
-          <section className="space-y-3 rounded-[28px] border border-line bg-white/80 p-5 shadow-card">
-            <h2 className="font-display text-2xl text-stone-800">Publication targets</h2>
+          <section className="space-y-3 rounded-[28px] border border-brandBlue/10 bg-[var(--glass-bg)] p-5 shadow-card">
+            <h2 className="font-display text-2xl text-brandBlue">Publication targets</h2>
             {targets.length === 0 ? (
-              <p className="text-sm text-stone-500">No publication targets yet.</p>
+              <p className="text-sm text-warmGray">No publication targets yet.</p>
             ) : (
               targets.map((target) => (
-                <div key={target.id} className="rounded-2xl border border-line bg-stone-50 p-4">
-                  <p className="text-sm font-semibold uppercase tracking-[0.2em] text-stone-500">{target.targetType}</p>
-                  <p className="mt-2 text-sm capitalize text-stone-700">{target.publishStatus}</p>
+                <div key={target.id} className="rounded-2xl border border-brandBlue/12 bg-surface-soft p-4">
+                  <p className="text-sm font-semibold uppercase tracking-[0.2em] text-warmGray">{target.targetType}</p>
+                  <p className="mt-2 text-sm capitalize text-brandBlue">{target.publishStatus}</p>
                   {target.publicUrl ? (
                     <a
-                      className="mt-2 block text-sm text-stone-600 underline"
+                      className="mt-2 block text-sm text-brandTeal underline"
                       href={target.publicUrl}
                       rel="noreferrer"
                       target="_blank"
@@ -130,10 +132,10 @@ export default async function AdminSubmissionDetailPage({
             )}
           </section>
 
-          <section className="space-y-3 rounded-[28px] border border-line bg-white/80 p-5 shadow-card">
-            <h2 className="font-display text-2xl text-stone-800">Family delivery</h2>
+          <section className="space-y-3 rounded-[28px] border border-brandBlue/10 bg-[var(--glass-bg)] p-5 shadow-card">
+            <h2 className="font-display text-2xl text-brandBlue">Family delivery</h2>
             <textarea
-              className="min-h-36 w-full rounded-2xl border border-line bg-stone-50 p-4 text-sm text-stone-700"
+              className="min-h-36 w-full rounded-2xl border border-brandBlue/12 bg-surface-soft p-4 text-sm text-foreground"
               defaultValue={deliveryText}
               readOnly
             />
@@ -147,8 +149,8 @@ export default async function AdminSubmissionDetailPage({
 function Info({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs font-semibold uppercase tracking-[0.25em] text-stone-500">{label}</p>
-      <p className="mt-2 text-sm text-stone-700">{value}</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.25em] text-warmGray">{label}</p>
+      <p className="mt-2 text-sm text-brandBlue">{value}</p>
     </div>
   );
 }

@@ -1,6 +1,17 @@
-import type { CSSProperties, ReactNode } from "react";
-import { cn, formatDateRange } from "@/lib/utils";
-import { resolveMemorialTheme } from "@/lib/memorial/themes";
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+import {
+  getDateLine,
+  getDisplayTitle,
+  getHeroQuote,
+  getInitials,
+  getMemorialSections,
+  getServiceHeading,
+  getServiceItems,
+  getServiceSubheading,
+  splitParagraphs
+} from "@/lib/memorial/content";
+import { getTemplateVariant, resolveMemorialTheme } from "@/lib/memorial/themes";
 import type { MemorialSnapshot } from "@/lib/types";
 
 type Props = {
@@ -12,421 +23,598 @@ type Props = {
   };
 };
 
-type ServiceItem = {
-  title: string;
-  date?: string | null;
-  location?: string | null;
-};
-
 export function MemorialTemplate({ snapshot, actions }: Props) {
-  const theme = resolveMemorialTheme(snapshot.templateId, snapshot.colorPaletteId);
-  const showActions = actions?.onShare || actions?.onExport || actions?.candleEnabled;
-  const title = snapshot.displayName || snapshot.childName;
+  const theme = resolveMemorialTheme(snapshot.templateId, snapshot.colorPaletteId, snapshot.motifStyleId);
+  const variant = getTemplateVariant(snapshot.templateId);
+
+  switch (variant) {
+    case "classic":
+      return <ClassicMemorial actions={actions} snapshot={snapshot} />;
+    case "whimsical":
+      return <WhimsicalMemorial actions={actions} snapshot={snapshot} />;
+    case "nature":
+      return <NatureMemorial actions={actions} snapshot={snapshot} />;
+    case "ethereal":
+    default:
+      return <EtherealMemorial actions={actions} snapshot={snapshot} />;
+  }
+}
+
+function EtherealMemorial({ snapshot, actions }: Props) {
+  const theme = resolveMemorialTheme(snapshot.templateId, snapshot.colorPaletteId, snapshot.motifStyleId);
+  const sections = getMemorialSections(snapshot, "ethereal");
   const serviceItems = getServiceItems(snapshot);
-  const remembrance = snapshot.shortRemembrance?.trim();
-  const hasPhoto = Boolean(snapshot.primaryImageUrl);
-  const heroFrameStyle =
-    theme.frameStyle === "double"
-      ? {
-          boxShadow: `0 0 0 10px ${theme.surfaceAlt}, 0 20px 44px rgba(40, 47, 60, 0.12)`
-        }
-      : theme.frameStyle === "shadowed"
-        ? {
-            boxShadow: "0 24px 50px rgba(40, 47, 60, 0.18)"
-          }
-        : {
-            boxShadow: "0 18px 40px rgba(40, 47, 60, 0.08)"
-          };
-  const shapeRadius =
-    theme.heroShape === "oval" ? "40% / 28%" : theme.heroShape === "rounded" ? "28px" : "20px";
+  const quote = getHeroQuote(snapshot);
 
   return (
     <main
-      style={
-        {
-          "--bg": theme.background,
-          "--surface": theme.surface,
-          "--text": theme.text,
-          "--muted": theme.mutedText,
-          "--accent": theme.accent,
-          "--accent-soft": theme.accentSoft,
-          "--surface-alt": theme.surfaceAlt,
-          "--line": theme.line,
-          "--display-font": theme.displayFont,
-          "--body-font": theme.bodyFont
-        } as CSSProperties
-      }
-      className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.88),transparent_35%),var(--bg)] px-4 py-8 text-[var(--text)] sm:px-6 lg:px-8"
+      className="min-h-screen px-4 py-8 text-slate-800 sm:px-6"
+      style={{
+        background:
+          "radial-gradient(circle at top, rgba(255,255,255,0.92), rgba(255,255,255,0) 38%), linear-gradient(180deg, #fcfaf7 0%, #f4efe9 100%)"
+      }}
     >
-      <div className="mx-auto max-w-5xl">
-        <article className="relative overflow-hidden rounded-[32px] border border-[var(--line)] bg-[var(--surface)] shadow-card">
-          <MotifLayer style={theme.motifStyle} />
-          <section
-            className={cn(
-              "relative border-b border-[var(--line)] px-6 py-10 sm:px-10",
-              theme.heroLayout === "centered" && "bg-[linear-gradient(180deg,var(--surface)_0%,var(--surface-alt)_100%)]"
-            )}
-          >
-            <div
-              className={cn(
-                "grid gap-8",
-                theme.heroLayout === "split" && hasPhoto && "md:grid-cols-[1.05fr_0.95fr] md:items-center",
-                theme.heroLayout === "centered" && "mx-auto max-w-3xl justify-items-center text-center",
-                theme.heroLayout === "story" && hasPhoto && "md:grid-cols-[1fr_1fr] md:items-center"
-              )}
+      <article className="relative mx-auto overflow-hidden rounded-[36px] border border-slate-200/80 bg-white shadow-[0_30px_80px_rgba(31,42,56,0.12)]">
+        <header className="relative overflow-hidden px-6 pb-16 pt-14 text-center sm:px-10 sm:pt-16">
+          <div className="absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-white/70 to-transparent" />
+          <div className="relative mx-auto max-w-4xl">
+            <PortraitHero imageClassName="h-56 w-56 rounded-full border-[10px] border-white shadow-[0_30px_70px_rgba(31,42,56,0.14)] sm:h-72 sm:w-72" snapshot={snapshot} tone="ethereal" />
+            <h1 className="mt-10 font-display text-4xl italic leading-tight text-slate-900 sm:text-6xl">
+              {getDisplayTitle(snapshot)}
+            </h1>
+            {snapshot.displayName ? <p className="mt-3 text-lg text-slate-500">{snapshot.childName}</p> : null}
+            <p className="mt-4 text-sm font-semibold uppercase tracking-[0.26em]" style={{ color: theme.accent }}>
+              {getDateLine(snapshot)}
+            </p>
+            <div className="mx-auto mt-4 h-px w-24 bg-slate-200" />
+            {quote ? (
+              <p className="mx-auto mt-6 max-w-2xl font-display text-xl italic leading-relaxed text-slate-500 sm:text-2xl">
+                {quote}
+              </p>
+            ) : null}
+          </div>
+        </header>
+
+        <section className="mx-auto max-w-3xl px-6 pb-16 sm:px-10">
+          {sections.map((section) => (
+            <StorySection
+              key={section.key}
+              emoji={section.emoji}
+              title={section.title}
+              variant="ethereal"
             >
-              <div className="space-y-5">
-                <p className="text-xs uppercase tracking-[0.3em] text-[var(--muted)]">In Loving Memory</p>
-                <div className="space-y-3">
-                  <h1
-                    className={cn(
-                      "leading-none sm:text-5xl",
-                      theme.heroLayout === "centered" ? "text-5xl sm:text-6xl" : "text-4xl"
-                    )}
-                    style={{ fontFamily: "var(--display-font)" }}
-                  >
-                    {title}
-                  </h1>
-                  {snapshot.displayName && <p className="text-lg text-[var(--muted)]">{snapshot.childName}</p>}
-                  <p className="text-lg text-[var(--muted)]">
-                    {formatDateRange(snapshot.birthDate, snapshot.deathDate)}
-                  </p>
-                </div>
+              {splitParagraphs(section.content).map((paragraph) => (
+                <p key={paragraph} className="text-lg leading-8 text-slate-600">
+                  {paragraph}
+                </p>
+              ))}
+            </StorySection>
+          ))}
+        </section>
 
-                {remembrance && theme.quoteStyle === "hero" ? (
-                  <QuoteBlock styleVariant="hero">{remembrance}</QuoteBlock>
+        {(snapshot.serviceDetails || serviceItems.length > 0) && (
+          <section className="border-y border-slate-200/70 bg-white/70 px-6 py-16 sm:px-10">
+            <div className="mx-auto max-w-4xl">
+              <div className="text-center">
+                <h2 className="font-display text-3xl text-slate-900">{getServiceHeading("ethereal")}</h2>
+                {getServiceSubheading("ethereal") ? (
+                  <p className="mt-2 italic text-slate-500">{getServiceSubheading("ethereal")}</p>
                 ) : null}
-                {remembrance && theme.quoteStyle === "quiet" ? (
-                  <QuoteBlock styleVariant="quiet">{remembrance}</QuoteBlock>
+                {snapshot.serviceDetails ? (
+                  <p className="mx-auto mt-4 max-w-2xl leading-7 text-slate-600">{snapshot.serviceDetails}</p>
                 ) : null}
-
-                <p className="text-sm text-[var(--muted)]">{theme.motif}</p>
               </div>
-
-              {hasPhoto ? (
-                <div
-                  className={cn(
-                    "flex",
-                    theme.heroLayout === "centered" && "justify-center",
-                    theme.heroLayout === "split" && "justify-center md:justify-end",
-                    theme.heroLayout === "story" && "justify-center md:justify-end"
-                  )}
-                >
-                  <div className="relative">
-                    <PhotoFrame
-                      alt={`${snapshot.childName} memorial portrait`}
-                      className={cn(
-                        "h-[360px] w-[320px]",
-                        theme.heroLayout === "story" && "rotate-[2deg]"
-                      )}
-                      radius={shapeRadius}
-                      src={snapshot.primaryImageUrl || ""}
-                      style={heroFrameStyle}
-                    />
-                  </div>
-                </div>
-              ) : null}
+              <div className="mt-10 grid gap-6 md:grid-cols-2">
+                {serviceItems.map((item, index) => (
+                  <ServiceCard
+                    key={`${item.title}-${index}`}
+                    icon={index === 0 ? "calendar" : "wing"}
+                    item={item}
+                    variant="ethereal"
+                  />
+                ))}
+              </div>
             </div>
           </section>
+        )}
 
-          {remembrance && theme.quoteStyle === "banner" ? (
-            <section className="relative border-b border-[var(--line)] bg-[var(--accent-soft)]/65 px-6 py-6 sm:px-10">
-              <QuoteBlock styleVariant="banner">{remembrance}</QuoteBlock>
-            </section>
-          ) : null}
-
-          <section className="relative space-y-8 px-6 py-10 sm:px-10" style={{ fontFamily: "var(--body-font)" }}>
-            <ContentBlock styleVariant={theme.sectionStyle} title="Remembering">
-              <RichTextBlock content={snapshot.obituaryBody} />
-            </ContentBlock>
-
-            {snapshot.favoriteThings && (
-              <ContentBlock styleVariant={theme.sectionStyle} title="Favorite Things">
-                <RichTextBlock content={snapshot.favoriteThings} />
-              </ContentBlock>
-            )}
-
-            {snapshot.familyMessage && (
-              <ContentBlock styleVariant={theme.sectionStyle} title="Family and Loved Ones">
-                <RichTextBlock content={snapshot.familyMessage} />
-              </ContentBlock>
-            )}
-
-            {(snapshot.serviceDetails || serviceItems.length > 0) && (
-              <ContentBlock styleVariant={theme.sectionStyle} title="Services And Gathering">
-                <div className="space-y-5">
-                  {snapshot.serviceDetails ? <RichTextBlock content={snapshot.serviceDetails} /> : null}
-                  {serviceItems.length > 0 ? (
-                    <ServiceGrid items={serviceItems} layout={theme.serviceLayout} />
-                  ) : null}
-                </div>
-              </ContentBlock>
-            )}
-
-            {snapshot.charityInstructions && (
-              <ContentBlock styleVariant={theme.sectionStyle} title="Ways to Honor">
-                <RichTextBlock content={snapshot.charityInstructions} />
-              </ContentBlock>
-            )}
-          </section>
-
-          {showActions && (
-            <section
-              className={cn(
-                "relative border-t border-[var(--line)] px-6 py-6 sm:px-10",
-                theme.appearance === "dark" ? "bg-white/5" : "bg-white/40"
-              )}
-            >
-              <div className="flex flex-wrap items-center gap-3">
-                {actions?.onShare && (
-                  <button className="rounded-full border border-[var(--line)] bg-[var(--surface)]/70 px-4 py-2 text-sm font-medium">
-                    Share memorial
-                  </button>
-                )}
-                {actions?.onExport && snapshot.exportUrl && (
-                  <a
-                    className="rounded-full border border-[var(--line)] bg-[var(--surface)]/70 px-4 py-2 text-sm font-medium"
-                    href={snapshot.exportUrl}
-                  >
-                    Export memorial
-                  </a>
-                )}
-                <a
-                  className="rounded-full border border-[var(--line)] bg-[var(--surface)]/70 px-4 py-2 text-sm font-medium"
-                  href={snapshot.qrImageUrl}
-                >
-                  Download QR code
-                </a>
-                {actions?.candleEnabled && (
-                  <div className="rounded-full border border-[var(--line)] bg-[var(--surface)]/70 px-4 py-2 text-sm font-medium">
-                    Light a candle · {snapshot.candleCount ?? 0}
-                  </div>
-                )}
-              </div>
-              {snapshot.isBackup && (
-                <p className="mt-3 text-xs text-[var(--muted)]">
-                  Backup memorial page. The primary memorial remains the canonical version.
-                </p>
-              )}
-            </section>
-          )}
-        </article>
-      </div>
+        <FooterArea actions={actions} snapshot={snapshot} variant="ethereal">
+          <p className="font-display text-2xl italic text-slate-800">Rest peacefully</p>
+          <div className="mx-auto mt-6 h-px w-16 bg-slate-200" />
+        </FooterArea>
+      </article>
     </main>
   );
 }
 
-function MotifLayer({ style }: { style: ReturnType<typeof resolveMemorialTheme>["motifStyle"] }) {
+function ClassicMemorial({ snapshot, actions }: Props) {
+  const theme = resolveMemorialTheme(snapshot.templateId, snapshot.colorPaletteId, snapshot.motifStyleId);
+  const sections = getMemorialSections(snapshot, "classic");
+  const serviceItems = getServiceItems(snapshot);
+  const quote = getHeroQuote(snapshot);
+
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden">
-      <div className="absolute left-0 top-0 text-[var(--accent)]/20">{renderMotif(style, "left")}</div>
-      <div className="absolute bottom-0 right-0 text-[var(--accent)]/15">{renderMotif(style, "right")}</div>
-    </div>
+    <main className="min-h-screen bg-[#121212] px-4 py-8 text-slate-100 sm:px-6">
+      <article className="relative mx-auto max-w-[860px] overflow-hidden rounded-[24px] border border-white/10 bg-[#16171a] shadow-[0_30px_90px_rgba(0,0,0,0.45)]">
+        <div className="px-6 py-14 sm:px-10 sm:py-16">
+          <header className="text-center">
+            <p className="text-xs font-semibold uppercase tracking-[0.36em]" style={{ color: theme.accent }}>
+              In Loving Memory
+            </p>
+            <h1 className="mt-5 font-display text-5xl italic leading-none text-white sm:text-6xl">
+              {getDisplayTitle(snapshot)}
+            </h1>
+            {snapshot.displayName ? <p className="mt-3 text-lg italic text-slate-400">{snapshot.childName}</p> : null}
+            <p className="mt-4 text-xl font-light italic text-slate-400">{getDateLine(snapshot)}</p>
+          </header>
+
+          {snapshot.primaryImageUrl ? (
+            <section className="py-8 text-center">
+              <div className="inline-block rounded-2xl border border-white/10 p-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  alt={`${snapshot.childName} memorial portrait`}
+                  className="max-w-full rounded-[10px] grayscale transition duration-700 hover:grayscale-0 sm:w-[420px]"
+                  src={snapshot.primaryImageUrl}
+                />
+              </div>
+            </section>
+          ) : (
+            <section className="py-10 text-center">
+              <PortraitHero
+                imageClassName="h-44 w-44 rounded-full border border-white/10 bg-white/5 shadow-[0_20px_50px_rgba(0,0,0,0.35)]"
+                snapshot={snapshot}
+                tone="classic"
+              />
+            </section>
+          )}
+
+          {quote ? (
+            <p className="mx-auto mb-10 max-w-2xl text-center font-display text-2xl italic leading-relaxed text-slate-300">
+              {quote}
+            </p>
+          ) : null}
+
+          {sections.map((section, index) => (
+            <div key={section.key} className={cn(index > 0 && "mt-12 border-t border-white/10 pt-12")}>
+              <StorySection title={section.title} variant="classic">
+                {splitParagraphs(section.content).map((paragraph) => (
+                  <p key={paragraph} className="text-lg font-light leading-8 text-slate-300">
+                    {paragraph}
+                  </p>
+                ))}
+              </StorySection>
+            </div>
+          ))}
+
+          {serviceItems.length > 0 && (
+            <section className="mt-12 border-t border-white/10 pt-12">
+              <h2 className="font-display text-3xl text-white">{getServiceHeading("classic")}</h2>
+              {snapshot.serviceDetails ? <p className="mt-4 leading-7 text-slate-400">{snapshot.serviceDetails}</p> : null}
+              <div className="mt-8 grid gap-8 md:grid-cols-2">
+                {serviceItems.map((item, index) => (
+                  <div key={`${item.title}-${index}`} className="border-l-4 pl-6" style={{ borderColor: theme.accent }}>
+                    <h3 className="font-display text-2xl text-white">{item.title}</h3>
+                    {item.date ? (
+                      <p className="mt-4 text-slate-400">
+                        <span className="font-semibold text-slate-200">Date:</span> {item.date}
+                      </p>
+                    ) : null}
+                    {item.location ? <p className="mt-2 text-slate-400">{item.location}</p> : null}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+
+        <FooterArea actions={actions} snapshot={snapshot} variant="classic">
+          <p className="text-sm text-slate-400">
+            {snapshot.charityInstructions || "Thank you for honoring this precious life with love and remembrance."}
+          </p>
+        </FooterArea>
+      </article>
+    </main>
   );
 }
 
-function renderMotif(style: ReturnType<typeof resolveMemorialTheme>["motifStyle"], side: "left" | "right") {
-  const position = side === "left" ? "origin-top-left" : "origin-bottom-right";
-  const transform = side === "left" ? "" : "-scale-x-100";
+function WhimsicalMemorial({ snapshot, actions }: Props) {
+  const sections = getMemorialSections(snapshot, "whimsical");
+  const serviceItems = getServiceItems(snapshot);
+  const quote = getHeroQuote(snapshot);
 
-  switch (style) {
-    case "botanical":
-      return (
-        <svg className={cn("h-40 w-40", position, transform)} fill="none" viewBox="0 0 160 160">
-          <path d="M20 138c31-14 41-42 43-86 19 10 34 32 37 60 12-10 17-27 17-50 17 18 21 45 11 72" stroke="currentColor" strokeWidth="2.5" />
-          <path d="M62 53c10 18 17 40 18 66M97 78c6 11 10 24 12 39" stroke="currentColor" strokeLinecap="round" strokeWidth="2" />
-        </svg>
-      );
-    case "stars":
-      return (
-        <svg className={cn("h-40 w-40", position, transform)} fill="none" viewBox="0 0 160 160">
-          <path d="M45 24l4 12 12 4-12 4-4 12-4-12-12-4 12-4 4-12Z" fill="currentColor" />
-          <path d="M101 18l3 9 9 3-9 3-3 9-3-9-9-3 9-3 3-9Z" fill="currentColor" />
-          <path d="M117 67l4 12 12 4-12 4-4 12-4-12-12-4 12-4 4-12Z" fill="currentColor" />
-        </svg>
-      );
-    case "clouds":
-      return (
-        <svg className={cn("h-36 w-44", position, transform)} fill="none" viewBox="0 0 176 140">
-          <path d="M40 92c0-15 13-27 29-27 5 0 10 1 14 4 5-13 18-22 33-22 20 0 37 16 37 36 0 3 0 5-1 7" stroke="currentColor" strokeLinecap="round" strokeWidth="3" />
-          <path d="M23 104h118" stroke="currentColor" strokeLinecap="round" strokeWidth="3" />
-        </svg>
-      );
-    case "moon":
-      return (
-        <svg className={cn("h-40 w-44", position, transform)} fill="none" viewBox="0 0 176 160">
-          <path d="M95 32c-24 9-39 34-36 60 3 22 19 42 40 49-8 3-16 4-24 3-33-4-57-34-53-66 4-33 34-57 67-53 2 0 4 1 6 1Z" fill="currentColor" opacity="0.65" />
-          <path d="M126 34l3 8 8 3-8 3-3 8-3-8-8-3 8-3 3-8ZM144 73l2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6Z" fill="currentColor" />
-        </svg>
-      );
-    case "kites":
-      return (
-        <svg className={cn("h-44 w-44", position, transform)} fill="none" viewBox="0 0 176 176">
-          <path d="M40 36 68 18l18 27-27 17-19-26ZM103 63l26-16 18 28-27 16-17-28Z" stroke="currentColor" strokeLinejoin="round" strokeWidth="3" />
-          <path d="M54 62c6 16 7 28 3 38M119 91c6 15 7 29 2 42" stroke="currentColor" strokeLinecap="round" strokeWidth="2.5" />
-          <path d="m51 104 8 7-10 8m8 6 10 8-10 8" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
-        </svg>
-      );
-    case "petals":
-      return (
-        <svg className={cn("h-40 w-40", position, transform)} fill="currentColor" viewBox="0 0 160 160">
-          <path d="M58 56c0-15 9-28 22-35 13 7 22 20 22 35-13 2-26 2-44 0Z" opacity="0.6" />
-          <path d="M92 56c14-5 29-2 40 8-2 15-10 28-23 37-9-10-15-21-17-45Z" opacity="0.5" />
-          <path d="M49 65c-13-5-28-2-39 7 2 15 10 29 23 37 9-10 15-21 16-44Z" opacity="0.5" />
-          <circle cx="80" cy="80" r="11" />
-        </svg>
-      );
-    case "hearts":
-      return (
-        <svg className={cn("h-40 w-40", position, transform)} fill="currentColor" viewBox="0 0 160 160">
-          <path d="M38 48c0-11 9-20 20-20 7 0 13 4 17 9 4-5 10-9 17-9 11 0 20 9 20 20 0 25-37 42-37 42S38 73 38 48Z" opacity="0.7" />
-          <path d="M84 92c0-8 6-14 14-14 5 0 9 2 12 6 3-4 7-6 12-6 8 0 14 6 14 14 0 18-26 30-26 30S84 110 84 92Z" opacity="0.45" />
-        </svg>
-      );
-    case "ribbons":
-      return (
-        <svg className={cn("h-40 w-44", position, transform)} fill="none" viewBox="0 0 176 160">
-          <path d="M18 58c28-27 58-34 88-21 14 6 28 8 52 4" stroke="currentColor" strokeLinecap="round" strokeWidth="3" />
-          <path d="M12 94c32-21 61-24 86-10 16 9 33 12 57 10" stroke="currentColor" strokeLinecap="round" strokeWidth="2.5" />
-        </svg>
-      );
-    default:
-      return null;
-  }
-}
-
-function getServiceItems(snapshot: MemorialSnapshot): ServiceItem[] {
-  const items: ServiceItem[] = [];
-
-  if (snapshot.serviceOneTitle) {
-    items.push({
-      title: snapshot.serviceOneTitle,
-      date: snapshot.serviceOneDate,
-      location: snapshot.serviceOneLocation
-    });
-  }
-
-  if (snapshot.serviceTwoTitle) {
-    items.push({
-      title: snapshot.serviceTwoTitle,
-      date: snapshot.serviceTwoDate,
-      location: snapshot.serviceTwoLocation
-    });
-  }
-
-  return items;
-}
-
-function PhotoFrame({
-  alt,
-  className,
-  radius,
-  src,
-  style
-}: {
-  alt: string;
-  className: string;
-  radius: string;
-  src: string;
-  style?: CSSProperties;
-}) {
   return (
-    <div
-      className={cn("overflow-hidden border border-[var(--line)] bg-white", className)}
-      style={{ borderRadius: radius, ...style }}
+    <main
+      className="min-h-screen px-4 py-8 text-slate-100 sm:px-6"
+      style={{
+        background:
+          "radial-gradient(circle at top left, rgba(255,210,75,0.08), transparent 30%), radial-gradient(circle at bottom right, rgba(135,206,235,0.08), transparent 28%), #0f172a"
+      }}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img alt={alt} className="h-full w-full object-cover" src={src} />
-    </div>
+      <article className="relative mx-auto overflow-hidden rounded-[34px] border border-white/10 bg-[#111b30] shadow-[0_30px_90px_rgba(7,11,22,0.55)]">
+        <header className="relative overflow-hidden px-6 pb-16 pt-14 text-center sm:px-10 sm:pt-16">
+          <div className="relative z-10 mx-auto max-w-4xl">
+            <div
+              className="mx-auto inline-flex rounded-full p-1"
+              style={{ background: "linear-gradient(135deg, #ffd24b 0%, #197fe6 50%, #87ceeb 100%)" }}
+            >
+              <PortraitHero
+                imageClassName="h-32 w-32 rounded-full border-4 border-[#111b30] sm:h-48 sm:w-48"
+                snapshot={snapshot}
+                tone="whimsical"
+              />
+            </div>
+            <h1 className="mt-6 font-display text-4xl font-semibold text-white sm:text-6xl">
+              {getDisplayTitle(snapshot)}
+            </h1>
+            <p className="mt-3 text-xl font-medium text-sky-300">{getDateLine(snapshot)}</p>
+            {quote ? <p className="mt-3 italic text-slate-300">{quote}</p> : null}
+          </div>
+        </header>
+
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 pb-16 sm:px-6 lg:grid-cols-[1.75fr_0.95fr]">
+          <section className="space-y-8">
+            {sections.map((section) => (
+              <StorySection key={section.key} emoji={section.emoji} title={section.title} variant="whimsical">
+                {splitParagraphs(section.content).map((paragraph) => (
+                  <p key={paragraph} className="text-lg leading-8 text-slate-300">
+                    {paragraph}
+                  </p>
+                ))}
+              </StorySection>
+            ))}
+          </section>
+
+          <aside className="space-y-6">
+            {(snapshot.serviceDetails || serviceItems.length > 0) && (
+              <div className="rounded-[26px] border-l-4 border-[#ffd24b] bg-white/5 p-6 backdrop-blur-md">
+                <h2 className="text-lg font-bold uppercase tracking-[0.22em] text-[#ffd24b]">
+                  {getServiceHeading("whimsical")}
+                </h2>
+                {snapshot.serviceDetails ? <p className="mt-4 leading-7 text-slate-300">{snapshot.serviceDetails}</p> : null}
+                <div className="mt-6 space-y-6 text-slate-300">
+                  {serviceItems.map((item, index) => (
+                    <div key={`${item.title}-${index}`}>
+                      <p className="font-semibold text-white">{item.title}</p>
+                      {item.date ? <p className="mt-1">{item.date}</p> : null}
+                      {item.location ? <p className="mt-1">{item.location}</p> : null}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {snapshot.charityInstructions ? (
+              <div className="rounded-[26px] border border-white/10 bg-white/5 p-6 backdrop-blur-md">
+                <p className="text-sm font-semibold uppercase tracking-[0.22em] text-sky-300">Ways to Honor</p>
+                <p className="mt-4 leading-7 text-slate-300">{snapshot.charityInstructions}</p>
+              </div>
+            ) : null}
+          </aside>
+        </div>
+
+        <FooterArea actions={actions} snapshot={snapshot} variant="whimsical">
+          <div className="flex justify-center gap-4 text-lg">
+            <span className="text-[#ffd24b]">✦</span>
+            <span className="text-sky-300">✦</span>
+            <span className="text-orange-300">✦</span>
+          </div>
+        </FooterArea>
+      </article>
+    </main>
   );
 }
 
-function QuoteBlock({
-  children,
-  styleVariant
-}: {
-  children: ReactNode;
-  styleVariant: "hero" | "banner" | "quiet";
-}) {
+function NatureMemorial({ snapshot, actions }: Props) {
+  const theme = resolveMemorialTheme(snapshot.templateId, snapshot.colorPaletteId, snapshot.motifStyleId);
+  const sections = getMemorialSections(snapshot, "nature");
+  const serviceItems = getServiceItems(snapshot);
+  const quote = getHeroQuote(snapshot);
+
   return (
-    <div
-      className={cn(
-        styleVariant === "hero" &&
-          "max-w-2xl rounded-[26px] border border-[var(--line)] bg-[var(--surface-alt)] px-5 py-4 text-lg italic text-[var(--text)] shadow-sm",
-        styleVariant === "banner" &&
-          "mx-auto max-w-3xl text-center text-xl italic text-[var(--text)] sm:text-2xl",
-        styleVariant === "quiet" && "max-w-2xl text-lg italic text-[var(--muted)]"
-      )}
+    <main
+      className="min-h-screen px-4 py-8 text-slate-100 sm:px-6"
+      style={{
+        background:
+          "linear-gradient(rgba(15,23,42,0.88), rgba(15,23,42,0.96)), radial-gradient(circle at top, rgba(127,188,136,0.16), transparent 36%), #102031"
+      }}
     >
-      {children}
-    </div>
+      <article className="relative mx-auto overflow-hidden rounded-[34px] border border-white/10 bg-[#142638] shadow-[0_30px_90px_rgba(0,0,0,0.48)]">
+        <header className="mx-auto max-w-4xl px-6 pb-16 pt-12 text-center sm:px-10 sm:pt-14">
+          <div className="relative mb-8 inline-block">
+            <PortraitHero
+              imageClassName="h-48 w-48 rounded-full border-4 p-2 sm:h-64 sm:w-64"
+              snapshot={snapshot}
+              tone="nature"
+              wrapperStyle={{ borderColor: "rgba(127,188,136,0.35)" }}
+            />
+            <div className="absolute -bottom-2 -right-2 rounded-full px-4 py-3 text-white shadow-lg" style={{ backgroundColor: "#4b5e4c" }}>
+              🌿
+            </div>
+          </div>
+          <h1 className="font-display text-4xl font-light text-white sm:text-6xl">{getDisplayTitle(snapshot)}</h1>
+          {quote ? <p className="mx-auto mt-4 max-w-2xl text-xl italic text-[#a8a29e]">{quote}</p> : null}
+          <p className="mt-5 text-lg text-slate-400">{getDateLine(snapshot)}</p>
+        </header>
+
+        <div className="mx-auto max-w-6xl space-y-20 px-6 pb-16 sm:px-10">
+          <section className="grid gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-start">
+            <div className="space-y-8">
+              {sections.filter((section) => section.key !== "honor").map((section) => (
+                <StorySection key={section.key} emoji={section.emoji} title={section.title} variant="nature">
+                  {splitParagraphs(section.content).map((paragraph) => (
+                    <p key={paragraph} className="text-lg leading-8 text-slate-300">
+                      {paragraph}
+                    </p>
+                  ))}
+                </StorySection>
+              ))}
+            </div>
+
+            {snapshot.charityInstructions ? (
+              <div className="rounded-[28px] border border-white/10 bg-slate-800/40 p-6 backdrop-blur-md">
+                <p className="text-sm font-semibold uppercase tracking-[0.24em]" style={{ color: theme.accent }}>
+                  Ways to Honor
+                </p>
+                <p className="mt-4 leading-7 text-slate-300">{snapshot.charityInstructions}</p>
+              </div>
+            ) : (
+              <div className="rounded-[28px] border border-white/10 bg-slate-800/30 p-6 backdrop-blur-md">
+                <p className="text-sm font-semibold uppercase tracking-[0.24em]" style={{ color: theme.accent }}>
+                  Forever in our hearts
+                </p>
+                <p className="mt-4 leading-7 text-slate-300">
+                  A memorial page that feels rooted, peaceful, and full of care.
+                </p>
+              </div>
+            )}
+          </section>
+
+          {(snapshot.serviceDetails || serviceItems.length > 0) && (
+            <section className="rounded-[30px] border border-white/10 bg-slate-800/40 p-8 backdrop-blur-md md:p-12">
+              <div className="text-center">
+                <h2 className="inline-block border-b pb-2 font-body text-sm uppercase tracking-[0.28em]" style={{ borderColor: "rgba(127,188,136,0.35)", color: theme.accent }}>
+                  {getServiceHeading("nature")}
+                </h2>
+                {getServiceSubheading("nature") ? <p className="mt-3 text-slate-400">{getServiceSubheading("nature")}</p> : null}
+                {snapshot.serviceDetails ? <p className="mx-auto mt-4 max-w-3xl leading-7 text-slate-300">{snapshot.serviceDetails}</p> : null}
+              </div>
+              <div className={cn("mt-10 grid gap-6", snapshot.charityInstructions ? "md:grid-cols-3" : "md:grid-cols-2")}>
+                {serviceItems.map((item, index) => (
+                  <ServiceCard key={`${item.title}-${index}`} icon={index === 0 ? "calendar" : "pin"} item={item} variant="nature" />
+                ))}
+                {snapshot.charityInstructions ? (
+                  <div className="rounded-[22px] border border-white/10 bg-white/5 p-6 text-center transition hover:bg-white/10">
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full text-lg" style={{ backgroundColor: "rgba(127,188,136,0.2)", color: theme.accent }}>
+                      ♡
+                    </div>
+                    <h3 className="mt-4 text-xl font-medium text-white">Tribute Gifts</h3>
+                    <p className="mt-4 text-sm leading-7 text-slate-300">{snapshot.charityInstructions}</p>
+                  </div>
+                ) : null}
+              </div>
+            </section>
+          )}
+        </div>
+
+        <FooterArea actions={actions} snapshot={snapshot} variant="nature">
+          <p className="text-xs uppercase tracking-[0.36em] text-[#a8a29e]">Forever in our hearts</p>
+        </FooterArea>
+      </article>
+    </main>
   );
 }
 
-function ContentBlock({
+function StorySection({
   title,
+  emoji,
   children,
-  styleVariant
+  variant
 }: {
   title: string;
+  emoji?: string;
   children: ReactNode;
-  styleVariant: "plain" | "cards" | "tinted";
+  variant: "ethereal" | "classic" | "whimsical" | "nature";
 }) {
+  const className =
+    variant === "classic"
+      ? "space-y-6"
+      : variant === "whimsical"
+        ? "rounded-[28px] border border-white/10 bg-white/5 p-8 backdrop-blur-md"
+        : variant === "nature"
+          ? "space-y-6"
+          : "mb-16 text-center md:text-left";
+
   return (
-    <section
-      className={cn(
-        "grid gap-4 md:grid-cols-[220px_1fr] md:gap-8",
-        styleVariant === "cards" && "rounded-[24px] border border-[var(--line)] bg-[var(--surface-alt)] p-5",
-        styleVariant === "tinted" && "rounded-[24px] bg-[var(--accent-soft)]/55 p-5"
-      )}
-    >
-      <h2 className="text-xl text-[var(--text)]" style={{ fontFamily: "var(--display-font)" }}>
-        {title}
+    <section className={className}>
+      <h2
+        className={cn(
+          "font-display text-3xl",
+          variant === "ethereal" && "mb-8 border-b border-slate-200 pb-4 text-center text-slate-800 md:inline-block md:text-left",
+          variant === "classic" && "text-white",
+          variant === "whimsical" && "mb-6 flex items-center gap-3 text-white",
+          variant === "nature" && "mb-6 inline-flex items-center gap-3 border-b border-emerald-400/25 pb-3 font-light uppercase tracking-[0.2em] text-emerald-300"
+        )}
+      >
+        {emoji ? <span className="text-2xl">{emoji}</span> : null}
+        <span>{title}</span>
       </h2>
-      <div className="space-y-4 text-[17px] leading-8 text-[var(--text)]">{children}</div>
+      <div className="space-y-6">{children}</div>
     </section>
   );
 }
 
-function ServiceGrid({
-  items,
-  layout
+function ServiceCard({
+  item,
+  variant,
+  icon
 }: {
-  items: ServiceItem[];
-  layout: "grid" | "rails" | "stack";
+  item: { title: string; date?: string | null; location?: string | null };
+  variant: "ethereal" | "nature";
+  icon: "calendar" | "wing" | "pin";
 }) {
   return (
     <div
       className={cn(
-        "gap-4",
-        layout === "grid" && "grid md:grid-cols-2",
-        layout === "stack" && "grid",
-        layout === "rails" && "grid gap-5"
+        "rounded-[22px] p-8",
+        variant === "ethereal"
+          ? "border border-slate-100 bg-white text-center shadow-sm"
+          : "border border-white/10 bg-white/5 text-center transition hover:bg-white/10"
       )}
     >
-      {items.map((item) => (
-        <div
-          key={`${item.title}-${item.date}-${item.location}`}
-          className={cn(
-            "rounded-[22px] border border-[var(--line)] bg-white/70 p-5",
-            layout === "rails" && "border-l-[5px] bg-[var(--surface-alt)]"
-          )}
-        >
-          <p className="text-lg font-semibold text-[var(--text)]">{item.title}</p>
-          {item.date ? <p className="mt-2 text-sm text-[var(--muted)]">{item.date}</p> : null}
-          {item.location ? <p className="mt-1 text-sm text-[var(--muted)]">{item.location}</p> : null}
-        </div>
-      ))}
+      <div
+        className={cn(
+          "mx-auto flex h-12 w-12 items-center justify-center rounded-full",
+          variant === "ethereal" ? "bg-brandBlue/5 text-brandBlue" : "text-emerald-300"
+        )}
+        style={variant === "nature" ? { backgroundColor: "rgba(127,188,136,0.2)" } : undefined}
+      >
+        <ServiceIcon kind={icon} />
+      </div>
+      <h3 className={cn("mt-4 font-semibold", variant === "ethereal" ? "text-slate-900" : "text-xl font-medium text-white")}>
+        {item.title}
+      </h3>
+      {item.date ? (
+        <p className={cn("mt-2", variant === "ethereal" ? "text-slate-600" : "text-sm text-[#a8a29e]")}>{item.date}</p>
+      ) : null}
+      {item.location ? (
+        <p className={cn("mt-2", variant === "ethereal" ? "text-sm italic text-slate-500" : "text-sm text-slate-400")}>
+          {item.location}
+        </p>
+      ) : null}
     </div>
   );
 }
 
-function RichTextBlock({ content }: { content: string }) {
+function ServiceIcon({ kind }: { kind: "calendar" | "wing" | "pin" }) {
+  if (kind === "wing") {
+    return (
+      <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path d="M12 21 3.772 11.096A17.95 17.95 0 0 1 12 3v18Z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
+      </svg>
+    );
+  }
+
+  if (kind === "pin") {
+    return (
+      <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path d="M17.657 16.657 13.414 20.9a2 2 0 0 1-2.827 0l-4.244-4.243a8 8 0 1 1 11.314 0Z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
+        <path d="M15 11a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
+      </svg>
+    );
+  }
+
   return (
-    <>
-      {content.split(/\n{2,}/).map((paragraph) => (
-        <p key={paragraph}>{paragraph}</p>
-      ))}
-    </>
+    <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
+    </svg>
+  );
+}
+
+function PortraitHero({
+  snapshot,
+  imageClassName,
+  tone,
+  wrapperStyle
+}: {
+  snapshot: MemorialSnapshot;
+  imageClassName: string;
+  tone: "ethereal" | "classic" | "whimsical" | "nature";
+  wrapperStyle?: React.CSSProperties;
+}) {
+  if (snapshot.primaryImageUrl) {
+    return (
+      <div className="inline-block" style={wrapperStyle}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img alt={`${snapshot.childName} memorial portrait`} className={cn("object-cover", imageClassName)} src={snapshot.primaryImageUrl} />
+      </div>
+    );
+  }
+
+  const bg =
+    tone === "classic"
+      ? "from-white/10 to-white/5 text-white"
+      : tone === "whimsical"
+        ? "from-yellow-300/30 to-sky-300/25 text-white"
+        : tone === "nature"
+          ? "from-emerald-300/25 to-slate-500/20 text-white"
+          : "from-brandBlue/10 to-brandGold/10 text-slate-700";
+
+  return (
+    <div
+      className={cn(
+        "inline-flex items-center justify-center bg-gradient-to-br font-display text-5xl shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]",
+        imageClassName,
+        bg
+      )}
+      style={wrapperStyle}
+    >
+      {getInitials(getDisplayTitle(snapshot))}
+    </div>
+  );
+}
+
+function FooterArea({
+  snapshot,
+  actions,
+  children,
+  variant
+}: {
+  snapshot: MemorialSnapshot;
+  actions?: Props["actions"];
+  children?: ReactNode;
+  variant: "ethereal" | "classic" | "whimsical" | "nature";
+}) {
+  const isDark = variant === "classic" || variant === "whimsical" || variant === "nature";
+
+  return (
+    <footer
+      className={cn(
+        "border-t px-6 py-10 text-center sm:px-10",
+        isDark ? "border-white/10 bg-white/5 text-slate-400" : "border-slate-200 bg-slate-50/80 text-slate-500"
+      )}
+    >
+      {children}
+      <div className={children ? "mt-6" : ""}>
+        <MemorialActions actions={actions} snapshot={snapshot} variant={variant} />
+      </div>
+      {snapshot.isBackup ? (
+        <p className="mt-4 text-xs opacity-80">Backup memorial page. The primary memorial remains the canonical version.</p>
+      ) : null}
+    </footer>
+  );
+}
+
+function MemorialActions({
+  snapshot,
+  actions,
+  variant
+}: {
+  snapshot: MemorialSnapshot;
+  actions?: Props["actions"];
+  variant: "ethereal" | "classic" | "whimsical" | "nature";
+}) {
+  const pillClass = cn(
+    "inline-flex items-center rounded-full border px-4 py-2 text-sm font-medium",
+    variant === "ethereal"
+      ? "border-slate-200 bg-white text-slate-700"
+      : "border-white/10 bg-white/5 text-slate-100"
+  );
+
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-3">
+      {actions?.onShare ? <button className={pillClass}>Share memorial</button> : null}
+      {actions?.onExport && snapshot.exportUrl ? (
+        <a className={pillClass} href={snapshot.exportUrl}>
+          Export memorial
+        </a>
+      ) : null}
+      <a className={pillClass} href={snapshot.qrImageUrl}>
+        Download QR code
+      </a>
+      {actions?.candleEnabled && !snapshot.isBackup ? (
+        <div className={pillClass}>Light a candle · {snapshot.candleCount ?? 0}</div>
+      ) : null}
+    </div>
   );
 }

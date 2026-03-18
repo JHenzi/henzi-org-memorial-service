@@ -7,7 +7,7 @@ export const Label = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <LabelPrimitive.Root
     ref={ref}
-    className={["mb-2 block text-sm font-semibold text-stone-700", className].filter(Boolean).join(" ")}
+    className={["mb-2 block text-sm font-semibold text-brandBlue", className].filter(Boolean).join(" ")}
     {...props}
   />
 ));

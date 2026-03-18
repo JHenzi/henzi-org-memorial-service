@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { COLOR_PALETTE_OPTIONS, TEMPLATE_OPTIONS } from "@/lib/constants";
+import { ALL_TEMPLATE_IDS, COLOR_PALETTE_OPTIONS, MOTIF_OPTIONS, TEMPLATE_OPTIONS } from "@/lib/constants";
 
-const templateIds = TEMPLATE_OPTIONS.map((option) => option.id);
+const templateIds = ALL_TEMPLATE_IDS;
 const colorPaletteIds = COLOR_PALETTE_OPTIONS.map((option) => option.id);
+const motifOptionIds = MOTIF_OPTIONS.map((option) => option.id);
 
 export const cropSchema = z.object({
   x: z.number(),
@@ -34,8 +35,9 @@ export const submissionSchema = z.object({
   submitterName: z.string().min(2).max(120),
   submitterEmail: z.string().email().max(160),
   submitterPhone: z.string().max(40).optional().or(z.literal("")),
-  templateId: z.enum(templateIds as [string, ...string[]]),
+  templateId: z.enum(templateIds as unknown as [string, ...string[]]),
   colorPaletteId: z.enum(colorPaletteIds as [string, ...string[]]).optional().or(z.literal("")),
+  motifStyleId: z.enum(motifOptionIds as [string, ...string[]]).optional().or(z.literal("")),
   crop: cropSchema.optional().nullable(),
   turnstileToken: z.string().min(1),
   uploadedAssetId: z.string().uuid().optional().or(z.literal(""))

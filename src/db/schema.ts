@@ -10,14 +10,14 @@ import {
   varchar
 } from "drizzle-orm/pg-core";
 import {
+  ALL_TEMPLATE_IDS,
   EXPORT_STATUSES,
   PUBLICATION_TARGET_STATUSES,
   PUBLICATION_TARGET_TYPES,
   SUBMISSION_STATUSES,
-  TEMPLATE_OPTIONS
 } from "@/lib/constants";
 
-const templateIds = TEMPLATE_OPTIONS.map((option) => option.id);
+const templateIds = ALL_TEMPLATE_IDS;
 
 export const imageAssets = pgTable("image_assets", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -53,8 +53,12 @@ export const submissions = pgTable("submissions", {
   submitterName: varchar("submitter_name", { length: 120 }).notNull(),
   submitterEmail: varchar("submitter_email", { length: 160 }).notNull(),
   submitterPhone: varchar("submitter_phone", { length: 40 }),
-  templateId: varchar("template_id", { length: 64, enum: templateIds as [string, ...string[]] }).notNull(),
+  templateId: varchar("template_id", {
+    length: 64,
+    enum: templateIds as unknown as [string, ...string[]]
+  }).notNull(),
   colorPaletteId: varchar("color_palette_id", { length: 64 }),
+  motifStyleId: varchar("motif_style_id", { length: 32 }),
   primaryImageAssetId: uuid("primary_image_asset_id")
     .references(() => imageAssets.id),
   cropMetadata: jsonb("crop_metadata").$type<Record<string, unknown>>(),

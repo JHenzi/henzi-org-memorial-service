@@ -13,10 +13,12 @@ export function Button({ asChild, className, variant = "primary", ...props }: Bu
   return (
     <Comp
       className={cn(
-        "inline-flex items-center justify-center rounded-full px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60",
-        variant === "primary" && "bg-stone-800 text-white hover:bg-stone-700",
-        variant === "secondary" && "border border-line bg-white text-stone-800 hover:bg-stone-50",
-        variant === "ghost" && "text-stone-700 hover:bg-stone-100",
+        "inline-flex items-center justify-center rounded-full border px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brandGreen/25 disabled:cursor-not-allowed disabled:opacity-60",
+        variant === "primary" &&
+          "border-brandBlue bg-brandBlue text-white shadow-[0_12px_30px_rgba(30,58,95,0.18)] hover:border-brandGreen hover:bg-brandGreen",
+        variant === "secondary" &&
+          "border-brandBlue/15 bg-white text-brandBlue hover:border-brandBlue/30 hover:bg-surface-soft",
+        variant === "ghost" && "border-transparent text-brandBlue hover:bg-brandBlue/5",
         variant === "destructive" && "bg-rose-700 text-white hover:bg-rose-600",
         className
       )}

@@ -6,7 +6,10 @@ This document expands the product vision into a build-oriented map of the applic
 
 The goal is to give us a working planning document we can follow later when we begin designing schemas, building the frontend, and implementing the backend.
 
-For current implementation progress, see `IMPLEMENTATION_STATUS.md`.
+For current implementation progress, see [IMPLEMENTATION_STATUS.md](/Users/joe/Local%20Development/memorial-service/IMPLEMENTATION_STATUS.md).
+For phased remaining work, see [ROADMAP.md](/Users/joe/Local%20Development/memorial-service/ROADMAP.md).
+For launch tracking, see [GO_LIVE_CHECKLIST.md](/Users/joe/Local%20Development/memorial-service/GO_LIVE_CHECKLIST.md).
+For resilience-layer design, see [Mirroring.md](/Users/joe/Local%20Development/memorial-service/Mirroring.md).
 
 ## Product Summary
 
@@ -19,8 +22,9 @@ The core promise of the product is:
 - Once approved, the memorial becomes a beautiful, lightweight public page
 - The page is easy to share digitally, especially from mobile devices, and easy to use during funeral and remembrance events
 - The family can export the memorial as a self-contained artifact for safekeeping or alternate hosting
+- The published memorial should exist as a static artifact independent of the application runtime
 
-This is not a general social memorial network. It is a moderated obituary publishing system with careful presentation and light-touch tribute features.
+This is not a general social memorial network. It is a moderated, static-first obituary publishing system with careful presentation, preservation goals, and minimal runtime dependence.
 
 ## Primary Users
 
@@ -57,7 +61,6 @@ Needs:
 - A fast-loading page
 - A clear and respectful memorial experience
 - Easy mobile-friendly sharing options
-- A simple tribute action such as "light a candle"
 - Good viewing on mobile devices
 
 ## Product Goals
@@ -74,11 +77,13 @@ Needs:
 - Make memorials easy to share across devices and contexts, with strong support for phone-based/native sharing
 - Support print use for funeral programs and handouts
 - Ensure families can export a published memorial without being dependent on the live platform
+- Preserve memorials as static files that can be mirrored and archived outside the app
 - Reduce risk from spam, bots, and unmoderated user-generated content
 
 ### Non-Goals for Early Versions
 
 - Public comment systems
+- Runtime tribute systems that depend on live application state
 - Social profiles or follower systems
 - Rich account management for families
 - Complex family self-service editing after publication
@@ -112,6 +117,8 @@ The application can be understood as five major flows.
 4. OG tags and share assets are generated
 5. QR code is created
 6. Public URL becomes available
+7. Backup/mirror copies are generated for preservation
+8. Family export archive is generated
 
 ### Flow 4: Viewing and Sharing
 
@@ -120,13 +127,56 @@ The application can be understood as five major flows.
 3. Visitor shares using mobile-native share tools when available, with copy-link fallback
 4. Visitor may scan or download a QR code
 5. Family may download an export archive of the memorial
-6. Visitor may leave a lightweight tribute through the candle interaction
+
+### Flow 4A: Directory and Search
+
+1. Visitor opens `/memorials/index.html`
+2. Browser loads the static directory shell
+3. Client-side JavaScript fetches `registry.json`
+4. The page renders a recent memorial grid from the registry
+5. Search input filters the local registry data in real time
+6. Visitor opens a memorial directly from its static permalink
 
 ### Flow 5: Ongoing Management
 
-1. Admin reviews candle interactions and abuse signals if needed
-2. Admin can unpublish or update a memorial if necessary
-3. Assets and page output remain stable and low-cost
+1. Admin can unpublish or update a memorial if necessary
+2. Static memorial artifacts remain stable and low-cost
+3. Backup, mirror, and archive copies remain part of the preservation strategy
+
+## Static-First Product Principle
+
+The database should be treated as an internal tool for:
+
+- intake
+- moderation
+- publication orchestration
+- metadata tracking
+
+The public memorial itself should be treated as:
+
+- static output
+- portable
+- exportable
+- mirrorable
+- archivable
+
+This distinction matters because it keeps the product aligned with preservation rather than runtime interactivity.
+
+It also implies a second static surface in addition to each memorial page:
+
+- a memorial directory/index page
+- powered by a static sidecar registry rather than live SQL queries
+
+## Lifeboat Resilience Principle
+
+The mirroring strategy should evolve toward the Lifeboat architecture described in [Mirroring.md](/Users/joe/Local%20Development/memorial-service/Mirroring.md).
+
+That means each memorial should eventually be treated as:
+
+- a standalone portable HTML artifact
+- published to more than one destination
+- tracked in a sidecar `registry.json`
+- able to disclose alternate mirrors through generated HTML without requiring the primary database to stay online forever
 
 ## Feature Domains
 
@@ -166,6 +216,7 @@ Create the easiest possible path from blank page to submitted memorial.
 - Family and loved ones section
 - Favorite things or personality details
 - Donation or flower instructions
+- `Mark as private` option with `noindex` behavior
 
 ### Supporting Requirements
 
@@ -228,7 +279,7 @@ That set should intentionally include:
 - darker and more serious options
 - more professional/formal layouts
 - a few more playful keepsake directions
-- decorative SVG motif systems that carry through preview, publication, and export
+- strong visual identity without relying on distracting decorative overlays
 
 ### Features
 
@@ -236,6 +287,7 @@ That set should intentionally include:
 - Shared obituary layout with different visual skins
 - Preview state before submission
 - Theme-specific typography and palette tokens
+- Strong no-photo rendering for every template
 
 ### Launch Recommendation
 
@@ -286,6 +338,7 @@ Ensure family photos upload easily and display beautifully across template, mobi
 - Signed or controlled upload flow
 - Background processing job or synchronous processing path
 - Asset metadata persistence
+- Publication output that remains valid when hosted as plain files
 
 ### Risks
 
@@ -415,39 +468,104 @@ Make the memorial easy to open, share, and print without extra work for families
 - Poor OG image layout weakens the first impression of shared pages
 - Over-designed share assets may become unreadable in feed previews
 
-## 8. Memorial Interaction Layer
+## 8. Static Directory and Search
 
-This domain covers lightweight public interaction without open comments.
+This domain covers the static memorial index page that acts as a quiet entry into the archive.
 
 ### Goal
 
-Allow expressions of support while avoiding the moderation burden and risk of public text submissions.
+Provide a respectful, fast, resilient way to browse and find memorials even if the main application server is offline.
 
 ### Features
 
-- "Light a candle" interaction
-- Public tribute count or private-only count depending on product choice
-- Basic abuse prevention on interaction endpoint
+- Pre-rendered `/memorials/index.html`
+- Client-side search over a static `registry.json`
+- Search by first name, last name, and optional city/state
+- Default "recent memorials" grid when no search term is active
+- Static memorial cards with thumbnail, name, years, and permalink
+- A technical archive-status footer that explains the static/preserved nature of the directory
 
-### Design Constraints
+### Technical Rules
 
-- No freeform public text
-- No usernames required in MVP
-- No social feed behavior
-- Interaction must remain emotionally quiet
+- No `POST` requests
+- No server-side search dependency
+- Relative-path CSS, JS, and JSON assets so the directory survives domain changes and mirror hosting
+- Client-side registry fetch followed by instant in-browser filtering
+- Thumbnail lazy loading to keep initial load light
 
 ### Supporting Requirements
 
-- Lightweight event storage
-- Rate limiting
-- Duplicate interaction handling
+- Publication step that regenerates `registry.json`
+- Directory build step that emits `/memorials/index.html`
+- Registry schema that includes:
+  - name
+  - years or birth/death dates
+  - optional location
+  - thumbnail URL
+  - slug/permalink
+  - privacy/indexing state
+  - known mirror URLs when applicable
+- Search library or lightweight in-browser filtering path
+- Directory-safe relative asset paths
+
+### UX Notes
+
+- Tone should feel quiet, technical, and durable rather than promotional
+- Serif headings can carry the memorial tone
+- Monospace or restrained sans-serif can support technical/archive details
+- The page should use generous whitespace and never feel crowded
 
 ### Risks
 
-- If counts are shown, they may need normalization and abuse controls
-- The interaction should never feel gamified
+- Registry growth can make naive client-side rendering sluggish if not paged or trimmed
+- Privacy mistakes in the registry could expose memorials that should remain direct-link only
+- Absolute asset paths would make mirrors and domain moves more brittle
 
-## 9. Trust, Safety, and Abuse Prevention
+## 9. Privacy and Preservation Layer
+
+This domain covers the static-first rules that protect memorials as lasting artifacts.
+
+### Goal
+
+Keep memorials portable, preservable, and respectful without adding unnecessary runtime interactivity.
+
+### Features
+
+- `Mark as private` option
+- `noindex` handling for private memorials
+- GitHub Pages mirror strategy
+- Wayback Machine archival workflow for eligible public memorials
+- Family export package for long-term safekeeping
+- Global `registry.json` mapping memorial slugs to known mirrors
+- Static memorial directory powered by `registry.json`
+- Self-hydrating resilience footer in generated memorial HTML
+- Future archive targets such as Arweave/permaweb
+
+### Design Constraints
+
+- Public memorial pages should remain fundamentally static
+- Private memorials should not be broadly indexable
+- Preservation paths should not depend on live app-only behavior
+- The database should remain an internal publication tool, not the public product itself
+
+### Supporting Requirements
+
+- Publication metadata for privacy/indexing state
+- Mirror eligibility rules
+- Archive/export completeness checks
+- Clear canonical URL rules
+- Registry update flow during publication
+- Archive URL capture after submission to external archives
+- A publish state machine that can finalize only after mirror metadata is known
+- Registry update flow that excludes or treats private memorials correctly
+
+### Risks
+
+- Private memorials could be exposed incorrectly if indexing rules are inconsistent
+- Preservation workflows can drift if mirror/export/archive behavior is not clearly defined
+- Directory/discovery rules can conflict with privacy unless registry inclusion is explicit and testable
+
+## 10. Trust, Safety, and Abuse Prevention
 
 This domain covers protection against spam and misuse.
 
@@ -466,7 +584,6 @@ Protect the submission form, memorial pages, and lightweight interactions from a
 
 - Form submission endpoint
 - Image upload endpoint
-- Candle interaction endpoint
 - Admin login area
 
 ### Supporting Requirements
@@ -516,9 +633,9 @@ Suggested primary entities:
 - `memorial`
 - `image_asset`
 - `publication`
-- `tribute_event`
 - `moderation_note`
 - `admin_user`
+- `mirror_registry_entry`
 
 ### Submission Entity Should Track
 
@@ -546,6 +663,15 @@ Suggested primary entities:
 - Output path
 - OG metadata
 - QR asset reference
+- known mirror URLs
+
+### Mirror Registry Entry Should Track
+
+- memorial slug
+- primary URL
+- mirror map object
+- archive timestamps
+- last registry update timestamp
 
 ## State Management
 
@@ -619,6 +745,7 @@ These requirements affect multiple domains and should be treated as foundational
 - Publication jobs should be repeatable
 - Failed publishes should be recoverable
 - Critical user flows should have clear error states
+- Mirroring and archive metadata should be recoverable even if one mirror target fails
 
 ## MVP Recommendation
 
@@ -637,13 +764,15 @@ The first version should focus on the smallest set of features that produce a hi
 - Dynamic OG metadata
 - Native share support
 - QR code generation
-- Candle interaction
 - Image optimization
 - CAPTCHA and rate limiting
+- Private memorial option
+- GitHub backup and preservation flow
+- Lifeboat registry and mirror footer foundation
 
 ### Why This Is the MVP
 
-These features cover the full lifecycle from submission to public memorial use. Removing any of them weakens either trust, usability, or the quality of the public obituary experience.
+These features cover the full lifecycle from submission to static public memorial use. The emphasis should be on dignity, preservation, and portability rather than live social interaction.
 
 ## Suggested Delivery Phases
 
@@ -675,12 +804,16 @@ Even if the MVP includes all vision items, the build work should still happen in
 - Static page generation
 - Image optimization pipeline
 
-### Phase 4: Sharing and Memorial Actions
+### Phase 4: Sharing and Preservation
 
 - OG metadata generation
 - Web Share integration
 - QR code generation
-- Candle interaction
+- Private memorial option
+- GitHub backup flow
+- Wayback archival workflow
+- Registry.json generation/update
+- Mirror footer hydration in generated HTML
 
 ### Phase 5: Hardening and Polish
 
@@ -711,7 +844,8 @@ Some features can only be built cleanly after others exist.
 ### Late-Layer Dependencies
 
 - Stable public URL before QR generation
-- Public page render before candle interaction placement
+- Stable public URL and canonical strategy before backup/archive handling
+- Stable mirror identifiers before registry updates
 - Final template layout rules before print optimization
 
 ## Open Product Questions
@@ -721,7 +855,10 @@ These should be answered before implementation gets too far.
 - Will families create memorials anonymously or with a lightweight email verification step?
 - Can a family return later to edit a submitted memorial before review?
 - Can moderators request revisions, or only approve/reject?
-- Will candle counts be displayed publicly?
+- Should private memorials be mirrored to GitHub Pages, or only kept on the primary static host and family export path?
+- How should Wayback Machine archival be triggered and tracked?
+- Should the registry be hosted directly on GitHub Pages, a CDN path, or both?
+- When the registry and SQL database disagree, which one is authoritative for public mirror discovery?
 - Will memorials ever expire, archive, or be hidden after a period of time?
 - Will there be one primary image only at launch, or a small optional gallery?
 - Should the public page include a printable layout mode?
@@ -738,6 +875,6 @@ This feature map should lead to four follow-up planning documents:
 
 ## Summary
 
-The application is best understood as a moderated obituary publishing pipeline with a grief-sensitive frontend. The visible memorial page is only one part of the product. To support that page well, we also need structured intake, supportive authoring tools, safe moderation, reliable publication, image handling, and carefully scoped sharing features.
+The application is best understood as a moderated obituary publishing pipeline with a grief-sensitive frontend and a static-first publishing model. The visible memorial page is only one part of the product. To support that page well, we also need structured intake, supportive authoring tools, safe moderation, reliable publication, image handling, privacy controls, and preservation workflows.
 
 If we build around those systems from the start, the product can stay simple for families while remaining operationally safe and technically lightweight.

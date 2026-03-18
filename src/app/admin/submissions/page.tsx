@@ -21,8 +21,8 @@ export default async function AdminSubmissionsPage() {
       title="Submission queue"
       description="Review incoming memorials, publish approved pages, and keep track of backup and export delivery."
     >
-      <section className="overflow-hidden rounded-[32px] border border-line bg-white/80 shadow-card">
-        <div className="grid grid-cols-[1.4fr_0.9fr_0.8fr_0.8fr] gap-4 border-b border-line px-6 py-4 text-xs font-semibold uppercase tracking-[0.25em] text-stone-500">
+      <section className="overflow-hidden rounded-[32px] border border-brandBlue/10 bg-[var(--glass-bg)] shadow-card">
+        <div className="grid grid-cols-[1.4fr_0.9fr_0.8fr_0.8fr] gap-4 border-b border-line px-6 py-4 text-xs font-semibold uppercase tracking-[0.25em] text-warmGray">
           <span>Memorial</span>
           <span>Submitter</span>
           <span>Status</span>
@@ -32,23 +32,23 @@ export default async function AdminSubmissionsPage() {
           {items.map((item) => (
             <Link
               key={item.id}
-              className="grid grid-cols-[1.4fr_0.9fr_0.8fr_0.8fr] gap-4 px-6 py-5 transition hover:bg-stone-50"
+              className="grid grid-cols-[1.4fr_0.9fr_0.8fr_0.8fr] gap-4 px-6 py-5 transition hover:bg-brandBlue/5"
               href={`/admin/submissions/${item.id}`}
             >
               <div>
-                <p className="font-display text-2xl text-stone-800">{item.childName}</p>
-                <p className="mt-1 text-sm text-stone-500">{item.shortRemembrance || "No remembrance line yet"}</p>
+                <p className="font-display text-2xl text-brandBlue">{item.childName}</p>
+                <p className="mt-1 text-sm text-warmGray">{item.shortRemembrance || "No remembrance line yet"}</p>
               </div>
-              <div className="text-sm text-stone-600">
+              <div className="text-sm text-warmGray">
                 <p>{item.submitterName}</p>
                 <p>{item.submitterEmail}</p>
                 {item.submitterPhone ? <p>{item.submitterPhone}</p> : null}
               </div>
-              <div className="text-sm font-medium capitalize text-stone-700">{item.moderationStatus}</div>
-              <div className="text-sm text-stone-500">{formatDate(item.createdAt)}</div>
+              <div className="text-sm font-medium capitalize text-brandBlue">{item.moderationStatus}</div>
+              <div className="text-sm text-warmGray">{formatDate(item.createdAt)}</div>
             </Link>
           ))}
-          {items.length === 0 && <div className="px-6 py-10 text-sm text-stone-500">No submissions yet.</div>}
+          {items.length === 0 && <div className="px-6 py-10 text-sm text-warmGray">No submissions yet.</div>}
         </div>
       </section>
     </AdminShell>

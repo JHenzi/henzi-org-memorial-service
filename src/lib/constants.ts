@@ -1,74 +1,42 @@
 export const TEMPLATE_OPTIONS = [
   {
-    id: "quiet-classic",
-    name: "Quiet Classic",
-    summary: "Timeless and calm with an elegant serif title and soft ivory framing."
-  },
-  {
-    id: "gentle-garden",
-    name: "Gentle Garden",
-    summary: "Tender floral notes with warm cream, blush, and sage accents."
-  },
-  {
-    id: "cloudline-minimal",
-    name: "Cloudline Minimal",
-    summary: "Clean, modern, and quiet with generous whitespace."
-  },
-  {
-    id: "starlight-remembrance",
-    name: "Starlight Remembrance",
-    summary: "Soft blue evening tones with a subtle symbolic sky motif."
-  },
-  {
-    id: "linen-keepsake",
-    name: "Linen Keepsake",
-    summary: "A tactile paper-card feel with bookish typography and gentle framing."
-  },
-  {
-    id: "storybook-collage",
-    name: "Storybook Collage",
-    summary: "A memory-led layout with layered photos and a more personal keepsake rhythm."
-  },
-  {
     id: "ethereal-soft",
-    name: "Ethereal Soft",
-    summary: "A clean, luminous memorial with a soft portrait focus and elegant quote treatment."
+    name: "Ethereal & Soft",
+    summary: "Soft, luminous, and spacious with a gentle portrait focus."
   },
   {
     id: "classic-timeless",
-    name: "Classic Timeless",
-    summary: "A darker, more formal memorial style with restrained typography and service rails."
+    name: "Classic & Timeless",
+    summary: "Formal, restrained, and elegant with a stronger memorial tone."
   },
   {
     id: "whimsical-bright",
-    name: "Whimsical Bright",
-    summary: "A more expressive keepsake with brighter accent colors and a celebratory service panel."
+    name: "Whimsical & Bright",
+    summary: "Playful and expressive with brighter accents and a gentler child-centered feel."
   },
   {
     id: "nature-inspired",
-    name: "Nature Inspired",
-    summary: "A grounded, calm memorial with layered imagery and nature-toned service cards."
-  },
-  {
-    id: "moonlit-lullaby",
-    name: "Moonlit Lullaby",
-    summary: "A darker, baby-centered night-sky memorial with moon and cloud motifs."
-  },
-  {
-    id: "little-sunbeam",
-    name: "Little Sunbeam",
-    summary: "A brighter playful keepsake with uplifting shapes, softer motion, and celebratory warmth."
-  },
-  {
-    id: "tiny-blossom",
-    name: "Tiny Blossom",
-    summary: "A delicate floral-baby template with rounded forms and keepsake softness."
-  },
-  {
-    id: "storybook-sky",
-    name: "Storybook Sky",
-    summary: "A childlike collage memorial with clouds, stars, and a more illustrated keepsake mood."
+    name: "Nature-Inspired",
+    summary: "Grounded and calm with natural structure and quiet service cards."
   }
+] as const;
+
+export const LEGACY_TEMPLATE_IDS = [
+  "quiet-classic",
+  "gentle-garden",
+  "cloudline-minimal",
+  "starlight-remembrance",
+  "linen-keepsake",
+  "storybook-collage",
+  "moonlit-lullaby",
+  "little-sunbeam",
+  "tiny-blossom",
+  "storybook-sky"
+] as const;
+
+export const ALL_TEMPLATE_IDS = [
+  ...TEMPLATE_OPTIONS.map((option) => option.id),
+  ...LEGACY_TEMPLATE_IDS
 ] as const;
 
 export const COLOR_PALETTE_OPTIONS = [
@@ -116,6 +84,44 @@ export const COLOR_PALETTE_OPTIONS = [
   }
 ] as const;
 
+export const MOTIF_OPTIONS = [
+  {
+    id: "template-default",
+    name: "Template",
+    summary: "Use the symbol style that belongs to the selected memorial template."
+  },
+  {
+    id: "none",
+    name: "None",
+    summary: "Remove decorative symbols and keep the memorial extra quiet."
+  },
+  {
+    id: "candles",
+    name: "Candles",
+    summary: "Use candle symbols for a more traditional memorial touch."
+  },
+  {
+    id: "butterflies",
+    name: "Butterflies",
+    summary: "Use butterfly symbols for a softer keepsake feeling."
+  },
+  {
+    id: "hearts",
+    name: "Hearts",
+    summary: "Use heart symbols for a simple, affectionate tribute."
+  },
+  {
+    id: "stars",
+    name: "Stars",
+    summary: "Use stars for a gentle celestial memorial symbol."
+  },
+  {
+    id: "botanical",
+    name: "Leaves",
+    summary: "Use botanical linework for a natural memorial accent."
+  }
+] as const;
+
 export const WRITING_PROMPTS = [
   "What made their smile unforgettable?",
   "What nickname did family members lovingly use?",
@@ -136,8 +142,11 @@ export const PUBLICATION_TARGET_TYPES = ["primary", "backup_pages"] as const;
 export const PUBLICATION_TARGET_STATUSES = ["pending", "published", "failed", "unpublished"] as const;
 export const EXPORT_STATUSES = ["pending", "generated", "failed"] as const;
 
-export type TemplateId = (typeof TEMPLATE_OPTIONS)[number]["id"];
+export type TemplateOptionId = (typeof TEMPLATE_OPTIONS)[number]["id"];
+export type LegacyTemplateId = (typeof LEGACY_TEMPLATE_IDS)[number];
+export type TemplateId = (typeof ALL_TEMPLATE_IDS)[number];
 export type ColorPaletteId = (typeof COLOR_PALETTE_OPTIONS)[number]["id"];
+export type MotifOptionId = (typeof MOTIF_OPTIONS)[number]["id"];
 export type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number];
 export type PublicationTargetType = (typeof PUBLICATION_TARGET_TYPES)[number];
 export type PublicationTargetStatus = (typeof PUBLICATION_TARGET_STATUSES)[number];

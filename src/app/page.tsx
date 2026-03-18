@@ -4,16 +4,16 @@ import { AppBrand } from "@/components/app-brand";
 
 const highlights = [
   {
-    title: "Low-friction submission",
-    body: "One guided form for the obituary, photo, and template choice."
+    title: "Guided with care",
+    body: "One simple, supportive flow for their story, photo, and memorial design."
   },
   {
-    title: "Moderated before publication",
-    body: "Every memorial stays private until an admin approves it."
+    title: "Thoughtfully reviewed",
+    body: "Each memorial remains private until it has been carefully reviewed before going live."
   },
   {
-    title: "Resilient publishing",
-    body: "Published to the primary site, mirrored to GitHub Pages, and exportable for families."
+    title: "Always there for you",
+    body: "Each memorial can be shared with loved ones and kept safely through backup and export options."
   }
 ];
 
@@ -21,30 +21,40 @@ export default function HomePage() {
   return (
     <main className="min-h-screen px-4 py-10 sm:px-6 lg:px-10">
       <div className="mx-auto max-w-6xl">
-        <section className="grid gap-10 rounded-[36px] border border-line bg-[rgba(255,250,245,0.82)] p-8 shadow-card backdrop-blur md:grid-cols-[1.3fr_0.9fr] md:p-12">
+        <section className="grid gap-10 rounded-[36px] border border-brandBlue/10 bg-[var(--glass-bg)] p-8 shadow-card backdrop-blur md:grid-cols-[1.3fr_0.9fr] md:p-12">
           <div className="space-y-6">
             <AppBrand
               className="max-w-xl"
-              subtitle="A gentle obituary and memorial publishing service for children."
+              subtitle="A quiet, supportive memorial service for children and the families who love them."
             />
             <div className="space-y-4">
-              <h1 className="max-w-3xl font-display text-5xl leading-none text-stone-800 sm:text-6xl">
-                Gentle obituary pages for children, built to last.
-              </h1>
-              <p className="max-w-2xl text-lg leading-8 text-stone-600">
-                Families can submit a memorial with care, moderators can review privately, and approved pages
-                publish as lightweight memorials that can be shared, mirrored, and exported.
+              <p className="inline-flex rounded-full bg-brandGreen px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.24em] text-white">
+                A protected place to remember
               </p>
+              <h1 className="max-w-3xl font-display text-5xl leading-none text-brandBlue sm:text-6xl">
+                A gentle space to honor their light.
+              </h1>
+              <p className="max-w-2xl text-lg leading-8 text-warmGray">
+                We know that finding the words can feel impossible. This service offers a simple, beautiful
+                way to share your child&apos;s story, protect their memory, and give loved ones a place to
+                remember them with you.
+              </p>
+              <div className="max-w-2xl rounded-[24px] border border-brandBlue/10 bg-white/80 px-5 py-4">
+                <p className="text-sm leading-7 text-warmGray">
+                  We have tried to make this process quiet, clear, and gentle: a place to choose a design,
+                  add their story, and keep their memory safe without the noise of the open internet.
+                </p>
+              </div>
             </div>
             <div className="flex flex-wrap gap-3">
               <Link
-                className="rounded-full bg-stone-800 px-5 py-3 text-sm font-semibold text-white transition hover:bg-stone-700"
+                className="rounded-full border border-brandBlue bg-brandBlue px-5 py-3 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(30,58,95,0.18)] transition hover:border-brandGreen hover:bg-brandGreen"
                 href="/submit"
               >
-                Start a memorial
+                Create a memorial
               </Link>
               <Link
-                className="rounded-full border border-line px-5 py-3 text-sm font-semibold text-stone-700 transition hover:bg-white"
+                className="rounded-full border border-brandBlue/15 bg-white px-5 py-3 text-sm font-semibold text-brandBlue transition hover:border-brandBlue/30 hover:bg-surface-soft"
                 href="/admin/login"
               >
                 Admin sign in
@@ -52,22 +62,38 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="rounded-[28px] border border-line bg-white/70 p-6">
-            <p className="text-sm font-semibold uppercase tracking-[0.28em] text-stone-500">Built for care</p>
+          <div className="rounded-[28px] border border-brandBlue/10 bg-white p-6">
+            <p className="text-sm font-semibold uppercase tracking-[0.28em] text-warmGray">Here to help</p>
             <div className="mt-6 space-y-5">
-              <Feature icon={Heart} title="Family-first writing support" body="Prompt chips and thoughtful defaults reduce pressure during a difficult day." />
-              <Feature icon={Sparkles} title="Keepsake-style templates" body="A small, well-curated set of obituary themes keeps decisions manageable." />
-              <Feature icon={ShieldCheck} title="Safety before visibility" body="Moderation, rate limits, and Turnstile help keep memorials protected." />
-              <Feature icon={Share2} title="Shareable and portable" body="Each memorial gets a QR code, backup site, and downloadable export archive." />
+              <Feature
+                icon={Heart}
+                title="Gentle writing support"
+                body="Gentle prompts help you find the right words when they feel hard to find."
+              />
+              <Feature
+                icon={Sparkles}
+                title="Beautiful, simple designs"
+                body="A small set of thoughtful memorial styles honors their unique spirit without overwhelming you with choices."
+              />
+              <Feature
+                icon={ShieldCheck}
+                title="A protected space"
+                body="Each memorial is reviewed with care before it becomes public so families can share with more peace of mind."
+              />
+              <Feature
+                icon={Share2}
+                title="Keep their memory close"
+                body="Share with loved ones, download a family archive, and keep a lasting copy of their memorial."
+              />
             </div>
           </div>
         </section>
 
         <section className="mt-10 grid gap-4 md:grid-cols-3">
           {highlights.map((item) => (
-            <article key={item.title} className="rounded-[24px] border border-line bg-white/75 p-6 shadow-card">
-              <h2 className="font-display text-2xl text-stone-800">{item.title}</h2>
-              <p className="mt-3 text-base leading-7 text-stone-600">{item.body}</p>
+            <article key={item.title} className="rounded-[24px] border border-brandBlue/10 bg-white/90 p-6 shadow-card">
+              <h2 className="font-display text-2xl text-brandBlue">{item.title}</h2>
+              <p className="mt-3 text-base leading-7 text-warmGray">{item.body}</p>
             </article>
           ))}
         </section>
@@ -87,12 +113,12 @@ function Feature({
 }) {
   return (
     <div className="flex items-start gap-4">
-      <div className="rounded-2xl bg-stone-100 p-3 text-stone-700">
+      <div className="rounded-2xl bg-brandBlue/6 p-3 text-brandBlue">
         <Icon className="h-5 w-5" />
       </div>
       <div>
-        <h2 className="text-lg font-semibold text-stone-800">{title}</h2>
-        <p className="mt-1 text-sm leading-6 text-stone-600">{body}</p>
+        <h2 className="text-lg font-semibold text-brandBlue">{title}</h2>
+        <p className="mt-1 text-sm leading-6 text-warmGray">{body}</p>
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { submissions } from "@/db/schema";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { verifyTurnstileToken } from "@/lib/turnstile";
+import { parseDateOnlyInput } from "@/lib/utils";
 import { submissionSchema } from "@/lib/validation/submission";
 
 export async function POST(request: Request) {
@@ -36,8 +37,8 @@ export async function POST(request: Request) {
       childName: parsed.data.childName,
       displayName: parsed.data.displayName || null,
       shortRemembrance: parsed.data.shortRemembrance || null,
-      birthDate: new Date(parsed.data.birthDate),
-      deathDate: new Date(parsed.data.deathDate),
+      birthDate: parseDateOnlyInput(parsed.data.birthDate),
+      deathDate: parseDateOnlyInput(parsed.data.deathDate),
       obituaryBody: parsed.data.obituaryBody,
       familyMessage: parsed.data.familyMessage || null,
       favoriteThings: parsed.data.favoriteThings || null,
@@ -54,6 +55,7 @@ export async function POST(request: Request) {
       submitterPhone: parsed.data.submitterPhone || null,
       templateId: parsed.data.templateId,
       colorPaletteId: parsed.data.colorPaletteId || null,
+      motifStyleId: parsed.data.motifStyleId || null,
       primaryImageAssetId: parsed.data.uploadedAssetId || null,
       cropMetadata: parsed.data.crop || null,
       moderationStatus: "submitted",

@@ -15,7 +15,7 @@ export function LoginForm() {
 
   return (
     <form
-      className="space-y-5 rounded-[32px] border border-line bg-white/80 p-8 shadow-card"
+      className="space-y-5 rounded-[32px] border border-brandBlue/10 bg-[var(--glass-bg)] p-8 shadow-card"
       onSubmit={(event) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
@@ -46,9 +46,9 @@ export function LoginForm() {
     >
       <div>
         <AppBrand compact subtitle="Private access for the memorial moderation team." />
-        <p className="text-sm uppercase tracking-[0.3em] text-stone-500">Admin sign in</p>
-        <h1 className="mt-2 font-display text-4xl text-stone-800">Review submissions</h1>
-        <p className="mt-3 text-sm text-stone-500">
+        <p className="text-sm uppercase tracking-[0.3em] text-warmGray">Admin sign in</p>
+        <h1 className="mt-2 font-display text-4xl text-brandBlue">Review submissions</h1>
+        <p className="mt-3 text-sm text-warmGray">
           Admin access is limited to the memorial moderation team.
         </p>
       </div>

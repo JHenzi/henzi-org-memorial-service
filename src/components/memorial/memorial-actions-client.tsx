@@ -54,7 +54,7 @@ export function MemorialActionsClient({
   }
 
   return (
-    <section className="rounded-[28px] border border-line bg-white/75 p-5 shadow-card">
+    <section className="rounded-[28px] border border-brandBlue/10 bg-[var(--glass-bg)] p-5 shadow-card">
       <div className="flex flex-wrap gap-3">
         <Button onClick={() => void share()} type="button" variant="secondary">
           <Share2 className="mr-2 h-4 w-4" />
@@ -77,7 +77,7 @@ export function MemorialActionsClient({
           Light a candle · {count}
         </Button>
       </div>
-      {message ? <p className="mt-3 text-sm text-stone-500">{message}</p> : null}
+      {message ? <p className="mt-3 text-sm text-warmGray">{message}</p> : null}
     </section>
   );
 }

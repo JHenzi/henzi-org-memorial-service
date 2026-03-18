@@ -15,12 +15,12 @@ export function AdminShell({
   return (
     <main className="min-h-screen px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl space-y-6">
-        <header className="flex flex-col gap-4 rounded-[32px] border border-line bg-white/80 p-6 shadow-card sm:flex-row sm:items-center sm:justify-between">
+        <header className="flex flex-col gap-4 rounded-[32px] border border-brandBlue/10 bg-[var(--glass-bg)] p-6 shadow-card sm:flex-row sm:items-center sm:justify-between">
           <div>
             <AppBrand compact subtitle="Admin moderation and publication console" />
-            <p className="mt-4 text-sm uppercase tracking-[0.3em] text-stone-500">Admin</p>
-            <h1 className="mt-2 font-display text-4xl text-stone-800">{title}</h1>
-            {description ? <p className="mt-2 max-w-2xl text-sm text-stone-600">{description}</p> : null}
+            <p className="mt-4 text-sm uppercase tracking-[0.3em] text-warmGray">Admin</p>
+            <h1 className="mt-2 font-display text-4xl text-brandBlue">{title}</h1>
+            {description ? <p className="mt-2 max-w-2xl text-sm text-warmGray">{description}</p> : null}
           </div>
           <div className="flex gap-3">
             <Button asChild variant="secondary">

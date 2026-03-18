@@ -1,0 +1,1 @@
+ALTER TABLE "submissions" ADD COLUMN "motif_style_id" varchar(32);

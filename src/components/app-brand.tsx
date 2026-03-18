@@ -13,7 +13,7 @@ export function AppBrand({
 }) {
   return (
     <Link
-      className={cn("inline-flex items-center gap-4 text-stone-800", compact && "gap-3", className)}
+      className={cn("inline-flex items-center gap-4 text-brandBlue", compact && "gap-3", className)}
       href="/"
     >
       <Image
@@ -29,7 +29,7 @@ export function AppBrand({
           Memorial Service
         </span>
         {subtitle ? (
-          <span className="mt-2 block text-sm leading-6 text-stone-500">{subtitle}</span>
+          <span className="mt-2 block text-sm leading-6 text-warmGray">{subtitle}</span>
         ) : null}
       </span>
     </Link>

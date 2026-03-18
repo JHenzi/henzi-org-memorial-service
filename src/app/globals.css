@@ -3,13 +3,19 @@
 @tailwind utilities;
 
 :root {
-  --background: #f6f2eb;
-  --foreground: #2e3542;
-  --surface: #fffaf5;
-  --line: #ddd2c1;
-  --accent: #a88256;
-  --font-display: "Cormorant Garamond", serif;
-  --font-body: "Source Sans 3", sans-serif;
+  --background: #f8f7f4;
+  --foreground: #333333;
+  --surface: #ffffff;
+  --surface-soft: #f4f4f4;
+  --line: rgba(30, 58, 95, 0.16);
+  --accent: #c9a961;
+  --brand-blue: #1e3a5f;
+  --brand-green: #355e3b;
+  --brand-teal: #2d7d7d;
+  --warm-gray: #5a5a5a;
+  --glass-bg: rgba(255, 255, 255, 0.92);
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 html {
@@ -18,16 +24,40 @@ html {
 
 body {
   min-height: 100vh;
+  font-family: var(--font-body);
   background:
-    radial-gradient(circle at top left, rgba(255, 255, 255, 0.9), transparent 32%),
-    linear-gradient(180deg, #fbf7f2 0%, #f3ede4 100%);
+    radial-gradient(circle at top left, rgba(201, 169, 97, 0.1), transparent 28%),
+    radial-gradient(circle at top right, rgba(135, 169, 107, 0.1), transparent 26%),
+    linear-gradient(180deg, #ffffff 0%, #f8f7f4 100%);
   color: var(--foreground);
+  text-rendering: optimizeLegibility;
 }
 
 a {
   color: inherit;
+  text-decoration: none;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  color: var(--brand-blue);
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
 }
 
 ::selection {
-  background: rgba(168, 130, 86, 0.18);
+  background: rgba(201, 169, 97, 0.26);
 }

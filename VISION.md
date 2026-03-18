@@ -23,3 +23,50 @@
 - **"Light a Candle" Interaction:** A simple, text-free "tribute" button (e.g., a heart or candle icon) to allow for community support without the risk of unmoderated comments.
 
 - **Automated Image Optimization:** A backend process to resize and compress uploaded photos to save on storage space and bandwidth.
+
+- **Static Memorial Directory & Search:** A pre-rendered `/memorials/index.html` that loads a static `registry.json` and lets visitors search memorials client-side by name and optional location, without depending on a live application server.
+
+## Scope Correction Addendum
+
+The product direction has been tightened since the original feature list was written.
+
+### Static-First Publishing
+
+- The public site should be fundamentally static.
+- The database is an authoring, moderation, and publication tool, not the canonical public experience.
+- Approved memorials should publish as flat files that can stand on their own outside the application runtime.
+
+### Preservation
+
+- Public memorials should be preserved through:
+  - the primary static host
+  - a GitHub Pages mirror/backup
+  - a Wayback Machine archival workflow
+  - family export/download
+
+### Directory and Discovery
+
+- The archive should also have a static "quiet entry" at `/memorials/index.html`.
+- That page should:
+  - load and render from a static `registry.json`
+  - support client-side memorial search without SQL or live API calls
+  - continue working even if the primary application server is unavailable
+- Directory assets should use relative paths so the index can survive domain changes or mirrored hosting.
+
+### Privacy Option
+
+- Memorials should support a `Mark as private` option.
+- Private memorials should still be publishable as static pages, but treated as:
+  - `noindex`
+  - not intended for broad public discovery
+  - shared intentionally by direct link rather than open indexing
+
+### Interaction Scope
+
+- The original `Light a Candle` idea is now considered likely out of scope for launch because it introduces runtime interactivity that conflicts with a stricter static-first preservation model.
+- The preferred launch direction is a static memorial experience focused on:
+  - viewing
+  - sharing
+  - QR access
+  - export
+  - preservation
