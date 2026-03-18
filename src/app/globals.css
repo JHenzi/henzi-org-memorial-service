@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #f6f2eb;
+  --foreground: #2e3542;
+  --surface: #fffaf5;
+  --line: #ddd2c1;
+  --accent: #a88256;
+  --font-display: "Cormorant Garamond", serif;
+  --font-body: "Source Sans 3", sans-serif;
+}
+
+html {
+  background: var(--background);
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top left, rgba(255, 255, 255, 0.9), transparent 32%),
+    linear-gradient(180deg, #fbf7f2 0%, #f3ede4 100%);
+  color: var(--foreground);
+}
+
+a {
+  color: inherit;
+}
+
+::selection {
+  background: rgba(168, 130, 86, 0.18);
+}

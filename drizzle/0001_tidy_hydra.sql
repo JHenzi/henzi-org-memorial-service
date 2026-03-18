@@ -1,0 +1,1 @@
+ALTER TABLE "submissions" ADD COLUMN "submitter_phone" varchar(40);

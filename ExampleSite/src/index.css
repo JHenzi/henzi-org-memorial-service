@@ -1,0 +1,62 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Playfair Display", ui-serif, Georgia, serif;
+  
+  --color-primary: #197fe6;
+  
+  /* Whimsical */
+  --color-whimsical-yellow: #FFD700;
+  --color-whimsical-orange: #FF8C00;
+  --color-whimsical-sky: #87CEEB;
+  
+  /* Nature */
+  --color-nature-sage: #4b5e4c;
+  --color-nature-earth: #3d3028;
+  --color-nature-stone: #a8a29e;
+}
+
+/* Base styles for the preview container to isolate themes */
+.theme-ethereal {
+  background-color: #FCFAF7;
+  color: #1e293b;
+}
+
+.theme-classic {
+  background-color: #121212;
+  color: #e2e8f0;
+}
+
+.theme-whimsical {
+  background-color: #0f172a;
+  color: #f1f5f9;
+  background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M10 0l2 7h7l-5 4 2 7-6-4-6 4 2-7-5-4h7z' fill='%23ffffff' fill-opacity='0.05'/%3E%3C/svg%3E");
+}
+
+.theme-nature {
+  background-color: #0f172a;
+  background-image: linear-gradient(rgba(15, 23, 42, 0.85), rgba(15, 23, 42, 0.95)), url('https://lh3.googleusercontent.com/aida-public/AB6AXuCvuLPh9-LJEKpFuYgVmlMT5Mdn1qtMVjY3Eho8-5RGxdhNV4fH_rzUYBX5gx3yXWbqzPXtuReHww8PhvV8V8FkRBYwPossdGY80QD8CrV1S_EmMV87MzhQe-pgglOVQyunwcfQ4QxbNKd-abHvGOwl02fB0t31pGWZeoI6kpU8ODkFHvnBeyP0wd8r62ZZfq79i-vh8cyMjPJU63DA3QtQREmUe4q0qRBMWw__QIjFhZ-kZq7ySKHsuaoE40rniC1yXp89hXlaRgsc');
+  background-size: cover;
+  background-attachment: fixed;
+  background-position: center;
+  color: #e2e8f0;
+}
+
+@keyframes float {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+  100% { transform: translateY(0px); }
+}
+.floating-icon {
+  animation: float 4s ease-in-out infinite;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-soft-fade {
+  animation: fadeIn 1.5s ease-out forwards;
+}

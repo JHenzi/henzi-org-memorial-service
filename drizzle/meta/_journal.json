@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1773796610683,
+      "tag": "0000_premium_crusher_hogan",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1773797380417,
+      "tag": "0001_tidy_hydra",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1773798729886,
+      "tag": "0002_sleepy_thena",
+      "breakpoints": true
+    }
+  ]
+}
