@@ -16,7 +16,7 @@ import {
 } from "@/db/schema";
 import type { MemorialSnapshot } from "@/lib/types";
 import { getAssetStorage } from "@/lib/storage/local-storage";
-import { renderMemorialHtml, memorialCss } from "@/lib/memorial/render";
+import { buildFallbackOgSvg, renderMemorialHtml, memorialCss } from "@/lib/memorial/render";
 import { absoluteUrl, slugSuffix } from "@/lib/utils";
 import { publishToGitHubPages, unpublishFromGitHubPages } from "@/lib/publication/github-pages";
 import { getEnv } from "@/lib/config";
@@ -51,24 +51,29 @@ export async function createPublicationFromSubmission(submissionId: string, admi
     `${slugify(submission.childName, { lower: true, strict: true }) || "memorial"}-${slugSuffix()}`;
   const storage = getAssetStorage();
   const publicationId = existing?.id ?? randomUUID();
+  const hasPhoto = Boolean(submission.primaryImageAsset && submission.cropMetadata);
+  let heroBytes: Buffer | null = null;
+  let primaryImage: Awaited<ReturnType<typeof storage.storeProcessedImage>> | null = null;
 
-  const sourceBuffer = await readFile(submission.primaryImageAsset.originalPath);
-  const heroBytes = await sharp(sourceBuffer)
-    .rotate()
-    .extract({
-      left: Math.max(0, Number((submission.cropMetadata as { x: number }).x) || 0),
-      top: Math.max(0, Number((submission.cropMetadata as { y: number }).y) || 0),
-      width: Math.max(1, Math.round(Number((submission.cropMetadata as { width: number }).width) || 1000)),
-      height: Math.max(1, Math.round(Number((submission.cropMetadata as { height: number }).height) || 1000))
-    })
-    .resize(1200, 1400, { fit: "cover" })
-    .webp({ quality: 86 })
-    .toBuffer();
+  if (hasPhoto && submission.primaryImageAsset) {
+    const sourceBuffer = await readFile(submission.primaryImageAsset.originalPath);
+    heroBytes = await sharp(sourceBuffer)
+      .rotate()
+      .extract({
+        left: Math.max(0, Number((submission.cropMetadata as { x: number }).x) || 0),
+        top: Math.max(0, Number((submission.cropMetadata as { y: number }).y) || 0),
+        width: Math.max(1, Math.round(Number((submission.cropMetadata as { width: number }).width) || 1000)),
+        height: Math.max(1, Math.round(Number((submission.cropMetadata as { height: number }).height) || 1000))
+      })
+      .resize(1200, 1400, { fit: "cover" })
+      .webp({ quality: 86 })
+      .toBuffer();
 
-  const primaryImage = await storage.storeProcessedImage({
-    relativePath: path.join(slug, "hero.webp"),
-    bytes: heroBytes
-  });
+    primaryImage = await storage.storeProcessedImage({
+      relativePath: path.join(slug, "hero.webp"),
+      bytes: heroBytes
+    });
+  }
 
   const primaryUrl = absoluteUrl(`/memorials/${slug}`);
   const qrBytes = await QRCode.toBuffer(primaryUrl, {
@@ -80,7 +85,21 @@ export async function createPublicationFromSubmission(submissionId: string, admi
     bytes: qrBytes
   });
 
-  const ogBytes = await sharp(heroBytes).resize(1200, 630, { fit: "cover" }).png().toBuffer();
+  const ogBytes = heroBytes
+    ? await sharp(heroBytes).resize(1200, 630, { fit: "cover" }).png().toBuffer()
+    : await sharp(Buffer.from(buildFallbackOgSvg({
+        publicationId,
+        slug,
+        templateId: submission.templateId as MemorialSnapshot["templateId"],
+        colorPaletteId: submission.colorPaletteId as MemorialSnapshot["colorPaletteId"],
+        childName: submission.childName,
+        displayName: submission.displayName,
+        shortRemembrance: submission.shortRemembrance,
+        birthDate: submission.birthDate?.toISOString(),
+        deathDate: submission.deathDate?.toISOString(),
+        obituaryBody: submission.obituaryBody,
+        qrImageUrl: "./assets/qr.png"
+      })), { density: 144 }).png().toBuffer();
   await storage.storeGeneratedOgImage({
     relativePath: `${slug}.png`,
     bytes: ogBytes
@@ -95,6 +114,7 @@ export async function createPublicationFromSubmission(submissionId: string, admi
     publicationId,
     slug,
     templateId: submission.templateId as MemorialSnapshot["templateId"],
+    colorPaletteId: submission.colorPaletteId as MemorialSnapshot["colorPaletteId"],
     childName: submission.childName,
     displayName: submission.displayName,
     shortRemembrance: submission.shortRemembrance,
@@ -111,7 +131,7 @@ export async function createPublicationFromSubmission(submissionId: string, admi
     serviceTwoDate: submission.serviceTwoDate,
     serviceTwoLocation: submission.serviceTwoLocation,
     charityInstructions: submission.charityInstructions,
-    primaryImageUrl: "./assets/hero.webp",
+    primaryImageUrl: heroBytes ? "./assets/hero.webp" : null,
     qrImageUrl: "./assets/qr.png",
     candleCount: countResult[0]?.total ?? 0
   };
@@ -125,9 +145,9 @@ export async function createPublicationFromSubmission(submissionId: string, admi
     slug,
     targetSegment: "memorials",
     html: primaryHtml,
-    css: memorialCss(snapshotBase.templateId),
+    css: memorialCss(snapshotBase.templateId, snapshotBase.colorPaletteId),
     assets: [
-      { relativePath: "hero.webp", bytes: heroBytes },
+      ...(heroBytes ? [{ relativePath: "hero.webp", bytes: heroBytes }] : []),
       { relativePath: "qr.png", bytes: qrBytes },
       { relativePath: "og.png", bytes: ogBytes }
     ]
@@ -140,12 +160,12 @@ export async function createPublicationFromSubmission(submissionId: string, admi
       ...snapshotBase,
       primaryUrl,
       isBackup: true,
-      primaryImageUrl: "./assets/hero.webp",
+      primaryImageUrl: heroBytes ? "./assets/hero.webp" : null,
       qrImageUrl: "./assets/qr.png"
     }),
-    css: memorialCss(snapshotBase.templateId),
+    css: memorialCss(snapshotBase.templateId, snapshotBase.colorPaletteId),
     assets: [
-      { relativePath: "hero.webp", bytes: heroBytes },
+      ...(heroBytes ? [{ relativePath: "hero.webp", bytes: heroBytes }] : []),
       { relativePath: "qr.png", bytes: qrBytes },
       { relativePath: "og.png", bytes: ogBytes }
     ]
@@ -161,14 +181,14 @@ export async function createPublicationFromSubmission(submissionId: string, admi
     targetSegment: "family-export",
     html: renderMemorialHtml({
       ...snapshotBase,
-      primaryImageUrl: "./assets/hero.webp",
+      primaryImageUrl: heroBytes ? "./assets/hero.webp" : null,
       qrImageUrl: "./assets/qr.png",
       exportUrl: undefined,
       candleCount: undefined
     }),
-    css: memorialCss(snapshotBase.templateId),
+    css: memorialCss(snapshotBase.templateId, snapshotBase.colorPaletteId),
     assets: [
-      { relativePath: "hero.webp", bytes: heroBytes },
+      ...(heroBytes ? [{ relativePath: "hero.webp", bytes: heroBytes }] : []),
       { relativePath: "qr.png", bytes: qrBytes },
       { relativePath: "og.png", bytes: ogBytes }
     ]
@@ -182,7 +202,7 @@ export async function createPublicationFromSubmission(submissionId: string, admi
 
   const storedSnapshot = {
     ...snapshotBase,
-    primaryImageUrl: primaryImage.url,
+    primaryImageUrl: primaryImage?.url || null,
     qrImageUrl: qrImage.url,
     primaryUrl,
     backupUrl: backup.publicUrl || null,

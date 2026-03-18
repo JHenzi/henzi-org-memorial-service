@@ -54,10 +54,10 @@ export const submissions = pgTable("submissions", {
   submitterEmail: varchar("submitter_email", { length: 160 }).notNull(),
   submitterPhone: varchar("submitter_phone", { length: 40 }),
   templateId: varchar("template_id", { length: 64, enum: templateIds as [string, ...string[]] }).notNull(),
+  colorPaletteId: varchar("color_palette_id", { length: 64 }),
   primaryImageAssetId: uuid("primary_image_asset_id")
-    .references(() => imageAssets.id)
-    .notNull(),
-  cropMetadata: jsonb("crop_metadata").$type<Record<string, unknown>>().notNull(),
+    .references(() => imageAssets.id),
+  cropMetadata: jsonb("crop_metadata").$type<Record<string, unknown>>(),
   moderationStatus: varchar("moderation_status", {
     length: 24,
     enum: SUBMISSION_STATUSES as unknown as [string, ...string[]]

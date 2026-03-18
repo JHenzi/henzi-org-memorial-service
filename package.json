@@ -11,6 +11,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
+    "docker:dev": "docker compose up --build",
+    "docker:dev:down": "docker compose down",
     "local:test": "./scripts/local-server.sh app",
     "local:static": "./scripts/local-server.sh static",
     "backup:db": "./scripts/backup-db.sh",

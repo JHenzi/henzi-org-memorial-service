@@ -36,6 +36,8 @@ The page should:
 - Be emotionally gentle, never cold or institutional
 - Be easy to read on mobile, where many families will first open it
 - Be easy to print or share digitally with family, schools, churches, and funeral attendees
+- Support mobile-friendly sharing from the memorial page itself
+- Give families a clear export/download path so the memorial can be saved or hosted elsewhere later
 
 ## Emotional Design Principles
 
@@ -121,6 +123,7 @@ Common contexts of use:
 - Shared in text threads or social media
 - Printed from a browser
 - Displayed at a service or gathering
+- Downloaded by a family member for safekeeping or alternate hosting
 
 The design must work well in all of these settings.
 
@@ -138,6 +141,7 @@ Every obituary page should follow the same overall content structure, even if te
 6. Service information, if provided
 7. Family and loved ones section, if provided
 8. Memorial actions such as share, QR code, or light a candle
+9. Export memorial action for the family
 
 ### Recommended Content Blocks
 
@@ -175,6 +179,17 @@ Avoid by default:
 - "Obituary Notice"
 - "Viewing and Disposition"
 - "Guestbook" if comments are not enabled
+
+### Public Action Guidance
+
+Public action areas should include:
+
+- A primary share action that works well on mobile devices and uses native sharing when available
+- A clear copy-link fallback when native sharing is unavailable
+- QR code access for printed materials and programs
+- An export/download action so the family can keep a self-contained version of the memorial
+
+The share and export controls should be easy to find without overwhelming the memorial content itself.
 
 ## Layout Rules
 

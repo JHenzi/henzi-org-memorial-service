@@ -34,7 +34,7 @@ It is not yet production-complete. The biggest remaining gaps are operational ha
   Template selection is implemented and families can switch templates during authoring.
 
 - `Interactive Image Cropper`
-  Client-side cropping is implemented with `react-cropper`, and crop metadata is stored and used during publication.
+  Client-side cropping is implemented with `react-cropper`, and crop metadata is stored and used during publication when a family uploads a photo.
 
 - `Legacy Writing Prompts`
   Prompt chips are present in the obituary editor and can be inserted into the draft content.
@@ -46,7 +46,10 @@ It is not yet production-complete. The biggest remaining gaps are operational ha
   Approval generates static memorial package output on local disk.
 
 - `Native Web Share Integration`
-  The live public memorial page uses `navigator.share` with clipboard fallback.
+  The live public memorial page uses `navigator.share` with clipboard fallback so sharing remains mobile-friendly.
+
+- `Family Export`
+  Published memorials can be downloaded as a self-contained export archive.
 
 - `QR Code Generator`
   QR codes are generated during publication and exposed on the public memorial page.
@@ -82,6 +85,9 @@ It is not yet production-complete. The biggest remaining gaps are operational ha
 - `COMPLETE`
   Structured service/gathering inputs are available in the authoring flow and feed directly into the preview and publication output.
 
+- `COMPLETE`
+  Memorials now support either one uploaded photo or no photo at all, and the live preview/publication output adapts accordingly.
+
 - `TODO`
   Save-and-return draft flow.
 
@@ -91,8 +97,8 @@ It is not yet production-complete. The biggest remaining gaps are operational ha
 ### Template and Design System
 
 - `COMPLETE`
-  Ten template options are now registered:
-  `quiet-classic`, `gentle-garden`, `cloudline-minimal`, `starlight-remembrance`, `linen-keepsake`, `storybook-collage`, `ethereal-soft`, `classic-timeless`, `whimsical-bright`, `nature-inspired`.
+  Fourteen template options are now registered:
+  `quiet-classic`, `gentle-garden`, `cloudline-minimal`, `starlight-remembrance`, `linen-keepsake`, `storybook-collage`, `ethereal-soft`, `classic-timeless`, `whimsical-bright`, `nature-inspired`, `moonlit-lullaby`, `little-sunbeam`, `tiny-blossom`, `storybook-sky`.
 
 - `COMPLETE`
   Preview rendering changes more than color alone. Hero layout, framing, section treatment, and typography vary by template.
@@ -100,8 +106,11 @@ It is not yet production-complete. The biggest remaining gaps are operational ha
 - `COMPLETE`
   The builder now uses an ExampleSite-style split workflow: families can edit content and see a richer live preview that includes the selected template, photo treatment, remembrance quote treatment, and structured service cards.
 
+- `COMPLETE`
+  Templates now include SVG motif graphics and more differentiated families, including darker, more serious layouts and softer/playful baby-oriented directions.
+
 - `PARTIAL`
-  The ten templates are functional, but they still need a focused polish pass to sharpen the visual differences and better match the full design guidance intent.
+  The fourteen templates are functional, but they still need a focused polish pass to sharpen the visual differences and better match the full design guidance intent.
 
 - `TODO`
   Template preview thumbnails outside the live preview panel.
@@ -110,6 +119,9 @@ It is not yet production-complete. The biggest remaining gaps are operational ha
 
 - `COMPLETE`
   Upload endpoint, file validation, asset persistence, crop metadata capture, processed memorial image generation, QR generation, export asset generation.
+
+- `COMPLETE`
+  Multi-photo layout treatments have been removed. Templates now assume at most one uploaded image and fall back to motif-led rendering when no image is provided.
 
 - `PARTIAL`
   Storage abstraction exists, but only the local disk implementation is built.
@@ -146,6 +158,9 @@ It is not yet production-complete. The biggest remaining gaps are operational ha
   The richer template model now flows through both runtime preview and generated static memorial HTML, so the published/exported memorial more closely matches the authoring preview.
 
 - `COMPLETE`
+  Decorative SVG motif treatments are now present in both the live React memorial renderer and the static/exported HTML renderer.
+
+- `COMPLETE`
   Unpublish flow updates database state and removes the primary generated memorial directory.
 
 - `PARTIAL`
@@ -163,7 +178,7 @@ It is not yet production-complete. The biggest remaining gaps are operational ha
 ### Public Memorial Experience
 
 - `COMPLETE`
-  Public memorial page route, share/copy link/export/QR actions, candle interaction, and backup/export-aware rendering.
+  Public memorial page route, mobile-friendly share/copy link actions, export download, QR actions, candle interaction, and backup/export-aware rendering.
 
 - `PARTIAL`
   Backup memorial pages are rendered as static output, but the user-facing fallback/continuity messaging is still minimal.
@@ -198,9 +213,9 @@ It is not yet production-complete. The biggest remaining gaps are operational ha
 - Next.js app scaffold
 - Tailwind setup
 - Drizzle schema and generated migrations
-- Dockerfile and Docker Compose
+- Docker Compose for local live-reload app development and PostgreSQL
 - Env-driven app and database ports
-- `restart: always` on app and database services
+- `restart: always` on the database service
 - Build passes
 - Typecheck passes
 
@@ -208,6 +223,7 @@ It is not yet production-complete. The biggest remaining gaps are operational ha
 
 - There is no automated test suite yet beyond build/type verification.
 - There is no CI workflow in the repo yet.
+- The optional runtime container still exists, but the recommended public deployment model remains static memorial hosting rather than a long-running public Node container.
 
 ### `TODO`
 
@@ -228,3 +244,4 @@ These are the highest-value next tasks:
 6. Add production-hardened GitHub Pages publish retry/error handling.
 7. Add an S3/CDN storage backend behind the existing storage interface.
 8. Add template thumbnail previews and stronger per-template art direction polish.
+9. Decide whether to expose a single curated custom palette option in the UI later, rather than a broad per-template color editor.

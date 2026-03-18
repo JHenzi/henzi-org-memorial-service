@@ -53,8 +53,9 @@ export async function POST(request: Request) {
       submitterEmail: parsed.data.submitterEmail,
       submitterPhone: parsed.data.submitterPhone || null,
       templateId: parsed.data.templateId,
-      primaryImageAssetId: parsed.data.uploadedAssetId,
-      cropMetadata: parsed.data.crop,
+      colorPaletteId: parsed.data.colorPaletteId || null,
+      primaryImageAssetId: parsed.data.uploadedAssetId || null,
+      cropMetadata: parsed.data.crop || null,
       moderationStatus: "submitted",
       isPublished: false
     })

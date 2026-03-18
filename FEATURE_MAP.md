@@ -17,7 +17,8 @@ The core promise of the product is:
 - A grieving family can submit a memorial with minimal effort
 - The memorial is reviewed privately before publication
 - Once approved, the memorial becomes a beautiful, lightweight public page
-- The page is easy to share digitally and easy to use during funeral and remembrance events
+- The page is easy to share digitally, especially from mobile devices, and easy to use during funeral and remembrance events
+- The family can export the memorial as a self-contained artifact for safekeeping or alternate hosting
 
 This is not a general social memorial network. It is a moderated obituary publishing system with careful presentation and light-touch tribute features.
 
@@ -55,7 +56,7 @@ Needs:
 
 - A fast-loading page
 - A clear and respectful memorial experience
-- Easy sharing options
+- Easy mobile-friendly sharing options
 - A simple tribute action such as "light a candle"
 - Good viewing on mobile devices
 
@@ -70,8 +71,9 @@ Needs:
 
 ### Secondary Goals
 
-- Make memorials easy to share across devices and contexts
+- Make memorials easy to share across devices and contexts, with strong support for phone-based/native sharing
 - Support print use for funeral programs and handouts
+- Ensure families can export a published memorial without being dependent on the live platform
 - Reduce risk from spam, bots, and unmoderated user-generated content
 
 ### Non-Goals for Early Versions
@@ -115,9 +117,10 @@ The application can be understood as five major flows.
 
 1. Visitor opens the memorial page
 2. Visitor reads obituary and views photo
-3. Visitor shares using native or copy-link tools
+3. Visitor shares using mobile-native share tools when available, with copy-link fallback
 4. Visitor may scan or download a QR code
-5. Visitor may leave a lightweight tribute through the candle interaction
+5. Family may download an export archive of the memorial
+6. Visitor may leave a lightweight tribute through the candle interaction
 
 ### Flow 5: Ongoing Management
 
@@ -218,6 +221,14 @@ This domain covers how the memorial is visually styled.
 ### Goal
 
 Offer a small number of emotionally appropriate obituary templates with consistent structure.
+
+That set should intentionally include:
+
+- softer baby-oriented options
+- darker and more serious options
+- more professional/formal layouts
+- a few more playful keepsake directions
+- decorative SVG motif systems that carry through preview, publication, and export
 
 ### Features
 

@@ -7,15 +7,15 @@ import { useRef, useState, useTransition } from "react";
 import Cropper, { type ReactCropperElement } from "react-cropper";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, Eye, LoaderCircle, UploadCloud } from "lucide-react";
-import { TEMPLATE_OPTIONS, WRITING_PROMPTS } from "@/lib/constants";
-import type { MemorialSnapshot } from "@/lib/types";
-import { submissionSchema } from "@/lib/validation/submission";
+import { AlertCircle, Eye, LoaderCircle, UploadCloud, X } from "lucide-react";
 import { MemorialTemplate } from "@/components/memorial/memorial-template";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { COLOR_PALETTE_OPTIONS, TEMPLATE_OPTIONS, WRITING_PROMPTS } from "@/lib/constants";
+import type { CropMetadata, MemorialSnapshot } from "@/lib/types";
+import { submissionSchema } from "@/lib/validation/submission";
 
 type FormValues = {
   childName: string;
@@ -38,16 +38,30 @@ type FormValues = {
   submitterEmail: string;
   submitterPhone: string;
   templateId: (typeof TEMPLATE_OPTIONS)[number]["id"];
+  colorPaletteId: (typeof COLOR_PALETTE_OPTIONS)[number]["id"];
+};
+
+const DEFAULT_CROP: CropMetadata = {
+  x: 0,
+  y: 0,
+  width: 1000,
+  height: 1250,
+  rotate: 0,
+  scaleX: 1,
+  scaleY: 1
 };
 
 export function SubmissionForm() {
   const cropperRef = useRef<ReactCropperElement>(null);
-  const [previewUrl, setPreviewUrl] = useState<string>("");
-  const [uploadedAssetId, setUploadedAssetId] = useState<string>("");
-  const [uploadError, setUploadError] = useState<string>("");
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [uploadedAssetId, setUploadedAssetId] = useState("");
+  const [uploadError, setUploadError] = useState("");
+  const [cropSelection, setCropSelection] = useState<CropMetadata | null>(null);
+  const [isCropperOpen, setIsCropperOpen] = useState(false);
   const [submitState, setSubmitState] = useState<{ ok: boolean; message: string } | null>(null);
   const [isUploading, startUpload] = useTransition();
   const [isSubmitting, startSubmit] = useTransition();
+
   const form = useForm<FormValues>({
     resolver: zodResolver(
       submissionSchema.omit({ crop: true, uploadedAssetId: true, turnstileToken: true })
@@ -72,14 +86,17 @@ export function SubmissionForm() {
       submitterName: "",
       submitterEmail: "",
       submitterPhone: "",
-      templateId: TEMPLATE_OPTIONS[0].id
+      templateId: TEMPLATE_OPTIONS[0].id,
+      colorPaletteId: COLOR_PALETTE_OPTIONS[0].id
     }
   });
+
   const liveValues = form.watch();
   const livePreview: MemorialSnapshot = {
     publicationId: "preview",
     slug: "preview",
     templateId: liveValues.templateId || TEMPLATE_OPTIONS[0].id,
+    colorPaletteId: liveValues.colorPaletteId || COLOR_PALETTE_OPTIONS[0].id,
     childName: liveValues.childName || "Child's Full Name",
     displayName: liveValues.displayName || null,
     shortRemembrance:
@@ -88,7 +105,7 @@ export function SubmissionForm() {
     deathDate: liveValues.deathDate || "2024-01-01",
     obituaryBody:
       liveValues.obituaryBody ||
-      "The live preview updates as the family writes. This area reflects the main obituary narrative and helps them see the tone, spacing, and structure before the final submission for approval.",
+      "The live preview updates as the family writes. This larger canvas is meant to feel closer to the finished published memorial while the family is still building it.",
     familyMessage: liveValues.familyMessage || null,
     favoriteThings: liveValues.favoriteThings || null,
     serviceDetails: liveValues.serviceDetails || null,
@@ -99,7 +116,7 @@ export function SubmissionForm() {
     serviceTwoDate: liveValues.serviceTwoDate || null,
     serviceTwoLocation: liveValues.serviceTwoLocation || null,
     charityInstructions: liveValues.charityInstructions || null,
-    primaryImageUrl: previewUrl || "/placeholder-image.svg",
+    primaryImageUrl: previewUrl || null,
     qrImageUrl: "#",
     exportUrl: "#",
     candleCount: 18
@@ -124,6 +141,26 @@ export function SubmissionForm() {
 
     setUploadedAssetId(payload.assetId);
     setPreviewUrl(payload.previewUrl);
+    setCropSelection(DEFAULT_CROP);
+    setIsCropperOpen(true);
+  }
+
+  function syncCropSelection() {
+    const cropper = cropperRef.current?.cropper;
+    if (!cropper) {
+      return;
+    }
+
+    const cropData = cropper.getData(true);
+    setCropSelection({
+      x: cropData.x,
+      y: cropData.y,
+      width: cropData.width,
+      height: cropData.height,
+      rotate: cropData.rotate,
+      scaleX: cropData.scaleX,
+      scaleY: cropData.scaleY
+    });
   }
 
   function insertPrompt(prompt: string) {
@@ -136,12 +173,6 @@ export function SubmissionForm() {
   async function onSubmit(values: FormValues) {
     setSubmitState(null);
 
-    if (!uploadedAssetId || !cropperRef.current?.cropper) {
-      setUploadError("Please upload and frame a photo before submitting.");
-      return;
-    }
-
-    const cropData = cropperRef.current.cropper.getData(true);
     const response = await fetch("/api/submissions", {
       method: "POST",
       headers: {
@@ -150,15 +181,7 @@ export function SubmissionForm() {
       body: JSON.stringify({
         ...values,
         uploadedAssetId,
-        crop: {
-          x: cropData.x,
-          y: cropData.y,
-          width: cropData.width,
-          height: cropData.height,
-          rotate: cropData.rotate,
-          scaleX: cropData.scaleX,
-          scaleY: cropData.scaleY
-        },
+        crop: cropSelection,
         turnstileToken: "dev-bypass"
       })
     });
@@ -176,6 +199,8 @@ export function SubmissionForm() {
     form.reset();
     setPreviewUrl("");
     setUploadedAssetId("");
+    setCropSelection(null);
+    setIsCropperOpen(false);
     setSubmitState({
       ok: true,
       message: payload.message || "The memorial was submitted for review."
@@ -183,296 +208,331 @@ export function SubmissionForm() {
   }
 
   return (
-    <div className="grid gap-8 xl:grid-cols-[minmax(0,0.95fr)_minmax(360px,0.9fr)]">
-      <form
-        className="space-y-8 rounded-[32px] border border-line bg-white/80 p-6 shadow-card backdrop-blur sm:p-8"
-        onSubmit={form.handleSubmit((values) => startSubmit(() => void onSubmit(values)))}
-      >
-        <section className="space-y-4">
-          <div>
-            <p className="text-sm uppercase tracking-[0.3em] text-stone-500">Submission</p>
-            <h1 className="mt-2 font-display text-4xl text-stone-800">Create a memorial obituary</h1>
-            <p className="mt-3 max-w-2xl text-base leading-7 text-stone-600">
-              This single form is designed to keep things gentle and manageable. You can share as much or
-              as little as feels right.
-            </p>
-          </div>
-          <div className="rounded-[24px] border border-line bg-stone-50/80 p-4 text-sm leading-6 text-stone-600">
-            The preview updates as you write. Families can move between {TEMPLATE_OPTIONS.length} obituary
-            styles, shape the service details, and see the memorial before the final review submission.
-          </div>
-        </section>
-
-        <section className="space-y-5">
-          <div className="grid gap-5 md:grid-cols-2">
-            <Field error={form.formState.errors.childName?.message} label="Child's full name">
-              <Input {...form.register("childName")} placeholder="Full name" />
-            </Field>
-            <Field error={form.formState.errors.displayName?.message} label="Display name or nickname">
-              <Input {...form.register("displayName")} placeholder="Optional nickname" />
-            </Field>
-          </div>
-
-          <div className="grid gap-5 md:grid-cols-2">
-            <Field error={form.formState.errors.birthDate?.message} label="Birth date">
-              <Input {...form.register("birthDate")} type="date" />
-            </Field>
-            <Field error={form.formState.errors.deathDate?.message} label="Date of passing">
-              <Input {...form.register("deathDate")} type="date" />
-            </Field>
-          </div>
-
-          <Field error={form.formState.errors.shortRemembrance?.message} label="One-line remembrance">
-            <Input {...form.register("shortRemembrance")} placeholder="Optional short remembrance line" />
-          </Field>
-
-          <Field error={form.formState.errors.obituaryBody?.message} label="Obituary">
-            <Textarea
-              {...form.register("obituaryBody")}
-              placeholder="Share their story, what made them special, and what you want loved ones to remember."
-            />
-            <div className="mt-3 flex flex-wrap gap-2">
-              {WRITING_PROMPTS.map((prompt) => (
-                <button
-                  key={prompt}
-                  className="rounded-full border border-line bg-stone-50 px-3 py-1.5 text-xs font-medium text-stone-600 transition hover:bg-stone-100"
-                  type="button"
-                  onClick={() => insertPrompt(prompt)}
+    <>
+      <div className="grid gap-5 xl:grid-cols-[360px_minmax(0,1fr)] 2xl:grid-cols-[380px_minmax(0,1fr)]">
+        <aside className="rounded-[30px] border border-line bg-white/88 shadow-card backdrop-blur xl:h-[calc(100vh-3rem)] xl:overflow-y-auto">
+          <div className="space-y-6 p-5 sm:p-6">
+            <form className="space-y-5" onSubmit={form.handleSubmit((values) => startSubmit(() => void onSubmit(values)))}>
+              <SidebarSection title="Photo">
+                <Label htmlFor="hero-upload">Primary portrait</Label>
+                <label
+                  className="mt-2 flex cursor-pointer flex-col items-center justify-center rounded-[24px] border border-dashed border-line bg-stone-50 px-5 py-7 text-center transition hover:bg-stone-100"
+                  htmlFor="hero-upload"
                 >
-                  {prompt}
-                </button>
-              ))}
-            </div>
-          </Field>
+                  <UploadCloud className="h-7 w-7 text-stone-500" />
+                  <p className="mt-3 text-sm font-semibold text-stone-700">
+                    {previewUrl ? "Replace memorial photo" : "Upload a memorial photo"}
+                  </p>
+                  <p className="mt-1 text-xs leading-5 text-stone-500">
+                    JPG, PNG, or WebP. Optional. Framing happens in a separate crop window.
+                  </p>
+                </label>
+                <input
+                  className="sr-only"
+                  id="hero-upload"
+                  name="hero-upload"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (!file) return;
+                    startUpload(() => void handleFileUpload(file));
+                  }}
+                />
 
-          <div className="grid gap-5 md:grid-cols-2">
-            <Field error={form.formState.errors.favoriteThings?.message} label="Favorite things">
-              <Textarea
-                {...form.register("favoriteThings")}
-                placeholder="Optional favorite places, toys, songs, or routines."
-              />
-            </Field>
-            <Field error={form.formState.errors.familyMessage?.message} label="Family and loved ones">
-              <Textarea {...form.register("familyMessage")} placeholder="Optional family message or loved ones section." />
-            </Field>
-          </div>
+                {previewUrl ? (
+                  <div className="mt-4 rounded-[22px] border border-line bg-stone-50 p-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img alt="Selected memorial portrait" className="h-48 w-full rounded-[18px] object-cover" src={previewUrl} />
+                    <div className="mt-3 flex gap-2">
+                      <Button className="flex-1" type="button" variant="secondary" onClick={() => setIsCropperOpen(true)}>
+                        Frame photo
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-3 text-xs leading-5 text-stone-500">
+                    Every template now works with or without a photo. If you skip the image, the memorial will lean on typography and decorative motif graphics instead.
+                  </p>
+                )}
 
-          <div className="grid gap-5 md:grid-cols-1">
-            <Field error={form.formState.errors.serviceDetails?.message} label="Service information">
-              <Textarea
-                {...form.register("serviceDetails")}
-                placeholder="Optional overview for the service section, such as a short invitation or guidance for loved ones."
-              />
-            </Field>
-          </div>
+                {isUploading ? <p className="mt-3 text-sm text-stone-500">Uploading image…</p> : null}
+                {uploadError ? (
+                  <div className="mt-3 flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <p>{uploadError}</p>
+                  </div>
+                ) : null}
+              </SidebarSection>
 
-          <section className="space-y-4 rounded-[28px] border border-line bg-stone-50/70 p-5">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.25em] text-stone-500">
-                Services And Gathering
-              </p>
-              <p className="mt-2 text-sm leading-6 text-stone-600">
-                These structured fields power the cleaner service cards used in the live preview and in the
-                published memorial.
-              </p>
-            </div>
+              <SidebarSection title="Template">
+                <div className="grid gap-2">
+                  {TEMPLATE_OPTIONS.map((template) => {
+                    const selected = liveValues.templateId === template.id;
 
-            <div className="grid gap-5 lg:grid-cols-2">
-              <div className="space-y-4 rounded-[24px] border border-line bg-white/80 p-4">
-                <p className="text-sm font-semibold text-stone-700">Service or gathering one</p>
-                <Field error={form.formState.errors.serviceOneTitle?.message} label="Title">
-                  <Input {...form.register("serviceOneTitle")} placeholder="Memorial service" />
+                    return (
+                      <button
+                        key={template.id}
+                        className={`rounded-[18px] border px-4 py-2.5 text-left transition ${
+                          selected
+                            ? "border-stone-800 bg-stone-900 text-white shadow-md"
+                            : "border-line bg-stone-50 text-stone-700 hover:bg-stone-100"
+                        }`}
+                        title={template.summary}
+                        type="button"
+                        onClick={() =>
+                          form.setValue("templateId", template.id, {
+                            shouldDirty: true,
+                            shouldValidate: true
+                          })
+                        }
+                      >
+                        <span className="block font-display text-lg leading-6">{template.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+              </SidebarSection>
+
+              <SidebarSection title="Details">
+                <div className="grid gap-4">
+                  <Field error={form.formState.errors.childName?.message} label="Child's full name">
+                    <Input {...form.register("childName")} placeholder="Full name" />
+                  </Field>
+                  <Field error={form.formState.errors.displayName?.message} label="Display name or nickname">
+                    <Input {...form.register("displayName")} placeholder="Optional nickname" />
+                  </Field>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field error={form.formState.errors.birthDate?.message} label="Birth date">
+                      <Input {...form.register("birthDate")} type="date" />
+                    </Field>
+                    <Field error={form.formState.errors.deathDate?.message} label="Date of passing">
+                      <Input {...form.register("deathDate")} type="date" />
+                    </Field>
+                  </div>
+                  <Field error={form.formState.errors.shortRemembrance?.message} label="One-line remembrance">
+                    <Input {...form.register("shortRemembrance")} placeholder="Optional remembrance line" />
+                  </Field>
+                </div>
+              </SidebarSection>
+
+              <SidebarSection title="Story">
+                <Field error={form.formState.errors.obituaryBody?.message} label="Obituary">
+                  <Textarea
+                    {...form.register("obituaryBody")}
+                    className="min-h-44"
+                    placeholder="Share their story, what made them special, and what you want loved ones to remember."
+                  />
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {WRITING_PROMPTS.map((prompt) => (
+                      <button
+                        key={prompt}
+                        className="rounded-full border border-line bg-stone-50 px-3 py-1.5 text-xs font-medium text-stone-600 transition hover:bg-stone-100"
+                        type="button"
+                        onClick={() => insertPrompt(prompt)}
+                      >
+                        {prompt}
+                      </button>
+                    ))}
+                  </div>
                 </Field>
-                <Field error={form.formState.errors.serviceOneDate?.message} label="Date and time">
-                  <Input {...form.register("serviceOneDate")} placeholder="Saturday, April 12 at 11:00 AM" />
-                </Field>
-                <Field error={form.formState.errors.serviceOneLocation?.message} label="Location">
-                  <Input
-                    {...form.register("serviceOneLocation")}
-                    placeholder="Church, chapel, funeral home, or gathering space"
+                <Field error={form.formState.errors.favoriteThings?.message} label="Favorite things">
+                  <Textarea
+                    {...form.register("favoriteThings")}
+                    className="min-h-24"
+                    placeholder="Favorite toys, songs, routines, places, or little details."
                   />
                 </Field>
-              </div>
-
-              <div className="space-y-4 rounded-[24px] border border-line bg-white/80 p-4">
-                <p className="text-sm font-semibold text-stone-700">Service or gathering two</p>
-                <Field error={form.formState.errors.serviceTwoTitle?.message} label="Title">
-                  <Input {...form.register("serviceTwoTitle")} placeholder="Butterfly release or gathering" />
-                </Field>
-                <Field error={form.formState.errors.serviceTwoDate?.message} label="Date and time">
-                  <Input {...form.register("serviceTwoDate")} placeholder="Immediately following the service" />
-                </Field>
-                <Field error={form.formState.errors.serviceTwoLocation?.message} label="Location">
-                  <Input
-                    {...form.register("serviceTwoLocation")}
-                    placeholder="Garden, cemetery, reception hall, or home"
+                <Field error={form.formState.errors.familyMessage?.message} label="Family and loved ones">
+                  <Textarea
+                    {...form.register("familyMessage")}
+                    className="min-h-24"
+                    placeholder="Family message, loved ones, or names the family wants included."
                   />
                 </Field>
+              </SidebarSection>
+
+              <SidebarSection title="Services">
+                <Field error={form.formState.errors.serviceDetails?.message} label="Service introduction">
+                  <Textarea
+                    {...form.register("serviceDetails")}
+                    className="min-h-24"
+                    placeholder="Optional short introduction above the service cards."
+                  />
+                </Field>
+                <div className="grid gap-4">
+                  <div className="rounded-[22px] border border-line bg-stone-50 p-4">
+                    <p className="mb-3 text-sm font-semibold text-stone-700">Service or gathering one</p>
+                    <div className="grid gap-3">
+                      <Input {...form.register("serviceOneTitle")} placeholder="Memorial service" />
+                      <Input {...form.register("serviceOneDate")} placeholder="Saturday, April 12 at 11:00 AM" />
+                      <Input {...form.register("serviceOneLocation")} placeholder="Chapel, church, funeral home, or hall" />
+                    </div>
+                  </div>
+                  <div className="rounded-[22px] border border-line bg-stone-50 p-4">
+                    <p className="mb-3 text-sm font-semibold text-stone-700">Service or gathering two</p>
+                    <div className="grid gap-3">
+                      <Input {...form.register("serviceTwoTitle")} placeholder="Reception, release, or visitation" />
+                      <Input {...form.register("serviceTwoDate")} placeholder="Immediately following the service" />
+                      <Input {...form.register("serviceTwoLocation")} placeholder="Garden, cemetery, hall, or home" />
+                    </div>
+                  </div>
+                </div>
+              </SidebarSection>
+
+              <SidebarSection title="Contact">
+                <div className="grid gap-4">
+                  <Field error={form.formState.errors.charityInstructions?.message} label="Ways to honor">
+                    <Textarea
+                      {...form.register("charityInstructions")}
+                      className="min-h-24"
+                      placeholder="Flowers, donations, remembrance gifts, or other requests."
+                    />
+                  </Field>
+                  <Field error={form.formState.errors.submitterName?.message} label="Name">
+                    <Input {...form.register("submitterName")} placeholder="Parent, guardian, or family member" />
+                  </Field>
+                  <Field error={form.formState.errors.submitterEmail?.message} label="Email">
+                    <Input {...form.register("submitterEmail")} placeholder="name@example.com" type="email" />
+                  </Field>
+                  <Field error={form.formState.errors.submitterPhone?.message} label="Phone">
+                    <Input {...form.register("submitterPhone")} placeholder="Optional phone number" type="tel" />
+                  </Field>
+                </div>
+              </SidebarSection>
+
+              {submitState ? (
+                <div
+                  className={`rounded-[24px] border px-4 py-3 text-sm ${
+                    submitState.ok
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                      : "border-rose-200 bg-rose-50 text-rose-700"
+                  }`}
+                >
+                  {submitState.message}
+                </div>
+              ) : null}
+
+              <div className="rounded-[24px] border border-line bg-stone-50 p-4">
+                <Button className="w-full" disabled={isSubmitting || isUploading} type="submit">
+                  {isSubmitting ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : null}
+                  Submit for review
+                </Button>
+                <p className="mt-3 text-sm leading-6 text-stone-500">
+                  Final submission sends the obituary into the private moderation queue for approval before it goes live. A photo is welcome, but not required.
+                </p>
+              </div>
+            </form>
+          </div>
+        </aside>
+
+        <section className="rounded-[34px] border border-line bg-[#ebe2d5]/40 p-3 shadow-card xl:h-[calc(100vh-3rem)] xl:overflow-hidden">
+          <div className="flex h-full flex-col rounded-[28px] border border-line bg-white/40">
+            <div className="flex items-center justify-between border-b border-line px-5 py-4">
+              <div>
+                <p className="text-xs uppercase tracking-[0.3em] text-stone-500">Live preview</p>
+                <h2 className="mt-1 font-display text-3xl text-stone-800">Published memorial view</h2>
+              </div>
+              <span className="inline-flex items-center rounded-full border border-line bg-white/80 px-4 py-2 text-sm font-medium text-stone-700">
+                <Eye className="mr-2 h-4 w-4" />
+                Live
+              </span>
+            </div>
+
+            <div className="flex-1 overflow-auto px-2 py-2 sm:px-3">
+              <div className="flex min-h-full items-start justify-center rounded-[24px] bg-stone-100/55 p-3 sm:p-4 lg:p-6">
+                <div className="origin-top scale-[0.64] sm:scale-[0.72] lg:scale-[0.84] 2xl:scale-[0.94]">
+                  <div className="-mb-32 -ml-28 -mr-28 -mt-28 sm:-mb-24 sm:-ml-24 sm:-mr-24 sm:-mt-24 lg:-mb-12 lg:-ml-12 lg:-mr-12 lg:-mt-12">
+                    <MemorialTemplate
+                      snapshot={livePreview}
+                      actions={{ onShare: true, onExport: true, candleEnabled: true }}
+                    />
+                  </div>
+                </div>
               </div>
             </div>
-          </section>
-
-          <Field error={form.formState.errors.charityInstructions?.message} label="Ways to honor">
-            <Textarea
-              {...form.register("charityInstructions")}
-              placeholder="Optional flowers, donations, remembrance gifts, or other requests for honoring the child."
-            />
-          </Field>
-
-          <Field error={form.formState.errors.templateId?.message} label="Template">
-            <div className="grid gap-3 xl:grid-cols-2">
-              {TEMPLATE_OPTIONS.map((template) => {
-                const selected = liveValues.templateId === template.id;
-
-                return (
-                  <button
-                    key={template.id}
-                    className={`rounded-[24px] border p-4 text-left transition ${
-                      selected ? "border-stone-800 bg-stone-900 text-white" : "border-line bg-stone-50 text-stone-700"
-                    }`}
-                    type="button"
-                    onClick={() =>
-                      form.setValue("templateId", template.id, {
-                        shouldDirty: true,
-                        shouldValidate: true
-                      })
-                    }
-                  >
-                    <p className="font-display text-2xl">{template.name}</p>
-                    <p className={`mt-2 text-sm leading-6 ${selected ? "text-stone-200" : "text-stone-500"}`}>
-                      {template.summary}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          </Field>
-
-          <div className="grid gap-5 md:grid-cols-2">
-            <Field error={form.formState.errors.submitterName?.message} label="Name">
-              <Input {...form.register("submitterName")} placeholder="Parent, guardian, or family member" />
-            </Field>
-            <Field error={form.formState.errors.submitterEmail?.message} label="Email">
-              <Input {...form.register("submitterEmail")} placeholder="name@example.com" type="email" />
-            </Field>
           </div>
-
-          <Field error={form.formState.errors.submitterPhone?.message} label="Phone">
-            <Input {...form.register("submitterPhone")} placeholder="Optional phone number" type="tel" />
-          </Field>
         </section>
+      </div>
 
-        {submitState && (
-          <div
-            className={`rounded-[24px] border px-4 py-3 text-sm ${
-              submitState.ok ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-rose-200 bg-rose-50 text-rose-700"
-            }`}
-          >
-            {submitState.message}
-          </div>
-        )}
-
-        <Button className="w-full sm:w-auto" disabled={isSubmitting || isUploading} type="submit">
-          {isSubmitting ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : null}
-          Submit for review
-        </Button>
-        <p className="text-sm leading-6 text-stone-500">
-          Final submission sends the memorial into the private moderation queue for approval and publication.
-        </p>
-      </form>
-
-      <aside className="space-y-6 xl:sticky xl:top-6 xl:self-start">
-        <div className="rounded-[32px] border border-dashed border-line bg-white/75 p-6 shadow-card">
-          <Label htmlFor="hero-upload">Primary photo</Label>
-          <label
-            className="mt-2 flex cursor-pointer flex-col items-center justify-center rounded-[28px] border border-dashed border-line bg-stone-50 px-6 py-10 text-center transition hover:bg-stone-100"
-            htmlFor="hero-upload"
-          >
-            <UploadCloud className="h-8 w-8 text-stone-500" />
-            <p className="mt-4 font-medium text-stone-700">
-              Upload the photo you want to feature on the memorial
-            </p>
-            <p className="mt-2 text-sm text-stone-500">
-              JPG, PNG, or WebP. After upload you can center and frame it below.
-            </p>
-          </label>
-          <input
-            className="sr-only"
-            id="hero-upload"
-            name="hero-upload"
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (!file) return;
-              startUpload(() => void handleFileUpload(file));
-            }}
-          />
-          {isUploading && (
-            <p className="mt-3 text-sm text-stone-500">Uploading image…</p>
-          )}
-          {uploadError && (
-            <div className="mt-4 flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <p>{uploadError}</p>
-            </div>
-          )}
-        </div>
-
-        <div className="rounded-[32px] border border-line bg-white/75 p-6 shadow-card">
-          <div className="mb-4">
-            <h2 className="font-display text-3xl text-stone-800">Frame the portrait</h2>
-            <p className="mt-2 text-sm leading-6 text-stone-500">
-              Center the child in the frame. The crop you choose here is used for the memorial and the
-              generated share image.
-            </p>
-          </div>
-          {previewUrl ? (
-            <Cropper
-              ref={cropperRef}
-              src={previewUrl}
-              style={{ height: 420, width: "100%" }}
-              aspectRatio={4 / 5}
-              guides={false}
-              viewMode={1}
-              dragMode="move"
-              background={false}
-              responsive
-              checkOrientation={false}
-              autoCropArea={0.95}
-            />
-          ) : (
-            <div className="flex h-[420px] items-center justify-center rounded-[24px] border border-dashed border-line bg-stone-50 text-sm text-stone-500">
-              Upload a photo to start framing it.
-            </div>
-          )}
-        </div>
-
-        <div className="rounded-[32px] border border-line bg-white/75 p-6 shadow-card">
-          <div className="mb-4 flex items-start justify-between gap-4">
-            <div>
-              <p className="text-sm uppercase tracking-[0.3em] text-stone-500">Live preview</p>
-              <h2 className="mt-2 font-display text-3xl text-stone-800">See the memorial as you build it</h2>
-              <p className="mt-2 text-sm leading-6 text-stone-500">
-                Change the template, write the obituary, add service cards, and adjust the photo. The preview
-                updates before the final approval submission.
-              </p>
-            </div>
-            <span className="inline-flex items-center rounded-full border border-line px-4 py-2 text-sm font-medium text-stone-700">
-              <Eye className="mr-2 h-4 w-4" />
-              Live
-            </span>
-          </div>
-          <div className="max-h-[860px] overflow-auto rounded-[26px] border border-line bg-stone-100/70">
-            <div className="origin-top scale-[0.72] sm:scale-[0.8] lg:scale-[0.7] xl:scale-[0.78]">
-              <div className="-mb-24 -ml-20 -mr-20 -mt-24 sm:-mb-16 sm:-ml-16 sm:-mr-16 sm:-mt-16">
-                <MemorialTemplate snapshot={livePreview} actions={{ onShare: true, onExport: true, candleEnabled: true }} />
+      {isCropperOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/70 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-5xl rounded-[32px] border border-line bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-line px-6 py-4">
+              <div>
+                <p className="text-xs uppercase tracking-[0.3em] text-stone-500">Crop photo</p>
+                <h2 className="mt-1 font-display text-3xl text-stone-800">Frame the memorial portrait</h2>
               </div>
+              <button
+                aria-label="Close crop dialog"
+                className="rounded-full border border-line p-2 text-stone-600 transition hover:bg-stone-100"
+                type="button"
+                onClick={() => setIsCropperOpen(false)}
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="space-y-4 p-6">
+              <p className="max-w-2xl text-sm leading-6 text-stone-500">
+                Center the child in the frame. This crop is used for the memorial page and the generated share image.
+              </p>
+              {previewUrl ? (
+                <Cropper
+                  ref={cropperRef}
+                  src={previewUrl}
+                  style={{ height: 520, width: "100%" }}
+                  aspectRatio={4 / 5}
+                  guides={false}
+                  viewMode={1}
+                  dragMode="move"
+                  background={false}
+                  responsive
+                  checkOrientation={false}
+                  autoCropArea={0.95}
+                  ready={syncCropSelection}
+                  cropend={syncCropSelection}
+                  zoom={syncCropSelection}
+                />
+              ) : (
+                <div className="flex h-[520px] items-center justify-center rounded-[24px] border border-dashed border-line bg-stone-50 text-sm text-stone-500">
+                  Upload a photo to start framing it.
+                </div>
+              )}
+            </div>
+            <div className="flex justify-end gap-3 border-t border-line px-6 py-4">
+              <Button type="button" variant="secondary" onClick={() => setIsCropperOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                onClick={() => {
+                  syncCropSelection();
+                  setIsCropperOpen(false);
+                }}
+              >
+                Use this framing
+              </Button>
             </div>
           </div>
         </div>
-      </aside>
-    </div>
+      ) : null}
+    </>
+  );
+}
+
+function SidebarSection({
+  title,
+  children
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="rounded-[26px] border border-line bg-white/82 p-4">
+      <p className="mb-4 text-xs font-semibold uppercase tracking-[0.25em] text-stone-500">{title}</p>
+      <div className="space-y-4">{children}</div>
+    </section>
   );
 }
 

@@ -1,0 +1,1 @@
+ALTER TABLE "submissions" ADD COLUMN "color_palette_id" varchar(64);

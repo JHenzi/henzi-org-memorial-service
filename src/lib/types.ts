@@ -1,9 +1,10 @@
-import type { TemplateId } from "@/lib/constants";
+import type { ColorPaletteId, TemplateId } from "@/lib/constants";
 
 export type MemorialSnapshot = {
   publicationId: string;
   slug: string;
   templateId: TemplateId;
+  colorPaletteId?: ColorPaletteId | null;
   childName: string;
   displayName?: string | null;
   shortRemembrance?: string | null;
@@ -20,7 +21,7 @@ export type MemorialSnapshot = {
   serviceTwoDate?: string | null;
   serviceTwoLocation?: string | null;
   charityInstructions?: string | null;
-  primaryImageUrl: string;
+  primaryImageUrl?: string | null;
   qrImageUrl: string;
   exportUrl?: string;
   primaryUrl?: string;

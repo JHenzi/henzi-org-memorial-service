@@ -48,6 +48,7 @@ export default async function AdminSubmissionDetailPage({
     publicationId: publication?.id || submission.id,
     slug: publication?.slug || "preview",
     templateId: submission.templateId as MemorialSnapshot["templateId"],
+    colorPaletteId: submission.colorPaletteId as MemorialSnapshot["colorPaletteId"],
     childName: submission.childName,
     displayName: submission.displayName,
     shortRemembrance: submission.shortRemembrance,
@@ -64,7 +65,7 @@ export default async function AdminSubmissionDetailPage({
     serviceTwoDate: submission.serviceTwoDate,
     serviceTwoLocation: submission.serviceTwoLocation,
     charityInstructions: submission.charityInstructions,
-    primaryImageUrl: submission.primaryImageAsset.publicPath || "/placeholder-image.svg",
+    primaryImageUrl: submission.primaryImageAsset?.publicPath || null,
     qrImageUrl: publication ? (publication.snapshot as MemorialSnapshot).qrImageUrl : "#",
     primaryUrl: targets.find((target) => target.targetType === "primary")?.publicUrl || undefined,
     backupUrl: targets.find((target) => target.targetType === "backup_pages")?.publicUrl || undefined,
@@ -89,6 +90,7 @@ export default async function AdminSubmissionDetailPage({
             <div className="grid gap-5 sm:grid-cols-2">
               <Info label="Status" value={submission.moderationStatus} />
               <Info label="Template" value={submission.templateId} />
+              <Info label="Palette" value={submission.colorPaletteId || "template-default"} />
               <Info label="Submitter" value={submission.submitterName} />
               <Info label="Email" value={submission.submitterEmail} />
               <Info label="Phone" value={submission.submitterPhone || "Not provided"} />

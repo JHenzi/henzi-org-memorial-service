@@ -1,7 +1,8 @@
 import { z } from "zod";
-import { TEMPLATE_OPTIONS } from "@/lib/constants";
+import { COLOR_PALETTE_OPTIONS, TEMPLATE_OPTIONS } from "@/lib/constants";
 
 const templateIds = TEMPLATE_OPTIONS.map((option) => option.id);
+const colorPaletteIds = COLOR_PALETTE_OPTIONS.map((option) => option.id);
 
 export const cropSchema = z.object({
   x: z.number(),
@@ -34,9 +35,10 @@ export const submissionSchema = z.object({
   submitterEmail: z.string().email().max(160),
   submitterPhone: z.string().max(40).optional().or(z.literal("")),
   templateId: z.enum(templateIds as [string, ...string[]]),
-  crop: cropSchema,
+  colorPaletteId: z.enum(colorPaletteIds as [string, ...string[]]).optional().or(z.literal("")),
+  crop: cropSchema.optional().nullable(),
   turnstileToken: z.string().min(1),
-  uploadedAssetId: z.string().uuid()
+  uploadedAssetId: z.string().uuid().optional().or(z.literal(""))
 });
 
 export const loginSchema = z.object({
